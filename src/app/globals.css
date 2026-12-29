@@ -4,18 +4,18 @@
 
 /* ───────────────────────── डिज़ाइन टोकन ───────────────────────── */
 :root {
-  --bg: #f5f6f6;
-  --bg-soft: #eef1f2;
+  --bg: #f7f5f0;
+  --bg-soft: #f1eee6;
   --surface: #ffffff;
-  --surface-2: #f0f2f3;
-  --ink: #1e2021;
-  --ink-soft: #3a4145;
-  --muted: #5f6b71;
-  --line: #d7dde0;
+  --surface-2: #f0ede4;
+  --ink: #22211f;
+  --ink-soft: #3c4045;
+  --muted: #63605a;
+  --line: #ddd8cc;
   --accent: #0e7bab;
   --accent-2: #3290bf;
   --accent-ink: #ffffff;
-  --accent-soft: #e6f3f9;
+  --accent-soft: #e4f2f8;
   --brand: #2c3f49;
   --nav: #22333d;
   --nav-ink: #eef4f7;
@@ -70,6 +70,13 @@ body {
   font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", Inter, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* शीर्षकों के लिए सेरिफ़ — संपादकीय आधार */
+.serif {
+  font-family: "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 ::selection {
@@ -305,6 +312,89 @@ body {
   -webkit-mask-image: linear-gradient(to bottom, black 30%, transparent 92%);
 }
 .hero-inner { position: relative; z-index: 1; }
+
+/* ───────────────────────── चैट-प्रथम हीरो (Claude/ChatGPT शैली) ───────────────────────── */
+.hero-chat {
+  position: relative;
+  background:
+    radial-gradient(ellipse 90% 65% at 50% -10%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 62%),
+    var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+/* कंपोज़र — ChatGPT-शैली इनपुट-डिब्बा */
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 1.35rem;
+  padding: 0.55rem 0.55rem 0.55rem 1.05rem;
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent), var(--shadow);
+}
+.composer-input {
+  flex: 1;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  resize: none;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  padding: 0.45rem 0;
+  max-height: 132px;
+  min-height: 2.4rem;
+  outline: none;
+}
+.composer-input::placeholder { color: var(--muted); opacity: 0.75; }
+.composer-send {
+  display: grid;
+  place-items: center;
+  width: 2.45rem;
+  height: 2.45rem;
+  flex-shrink: 0;
+  border-radius: 0.95rem;
+  background: var(--accent);
+  color: #fff;
+  transition: transform 0.12s, opacity 0.12s, background 0.12s;
+}
+.composer-send:hover:not(:disabled) { transform: translateY(-1px); }
+.composer-send:disabled { opacity: 0.4; cursor: default; }
+[data-theme="dark"] .composer-send { color: var(--accent-ink); }
+.composer-dot {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.composer-dot i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+
+/* इनलाइन उत्तर-कार्ड */
+.hero-answer {
+  margin-top: 1.5rem;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* प्रदर्शन-शीर्षक */
+h1.display, h2.display, h3.display {
+  font-family: "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
 
 /* ───────────────────────── नैवबार / फुटर ───────────────────────── */
 .nav-shell {

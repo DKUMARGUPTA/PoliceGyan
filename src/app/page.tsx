@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Ico from "@/components/Ico";
+import Md from "@/components/Md";
 import SearchBox from "@/components/SearchBox";
 import { QUESTIONS } from "@/data/questions";
 import { HELPLINES } from "@/data/helplines";
-import { SECTIONS, IPC_TO_NEW, LAWS } from "@/data/sections";
+import { SECTIONS, IPC_TO_NEW } from "@/data/sections";
 import { GLOSSARY } from "@/data/glossary";
-import { SITE } from "@/config";
+import { AMENDMENTS, LAW_FACTS } from "@/data/samvidhan";
+import { ask } from "@/lib/chat-engine";
+import type { ChatReply } from "@/lib/chat-engine";
 
 const NEWLAWS = [
   {
@@ -33,25 +36,40 @@ const NEWLAWS = [
     old: "Evidence Act 1872 से",
     count: "170 धाराएँ",
     icon: "eye",
-    pts: ["डाईंग डिक्लेरेशन → 24", "ई-साक्ष्य → 61-63", "विशेषज्ञ-राय → 39", "पुलिस-कबूल → 23"],
+    pts: ["मरते समय का कथन → 26", "ई-साक्ष्य → 61-63", "विशेषज्ञ-राय → 39", "पुलिस-कबूल → 23"],
   },
 ];
 
 const FEATURES = [
-  { href: "/prashn", icon: "quiz", t: "30 विस्तृत प्रश्नोत्तर", d: "FIR से ट्रायल तक — हर पड़ाव का व्यावहारिक उत्तर", n: `${QUESTIONS.length} प्रश्न` },
+  { href: "/prashn", icon: "quiz", t: "विस्तृत प्रश्नोत्तर", d: "FIR से ट्रायल तक — हर पड़ाव का व्यावहारिक उत्तर", n: `${QUESTIONS.length} प्रश्न` },
   { href: "/dhara", icon: "scale", t: "धाराएँ", d: "BNS·BNSS·BSA व विशेष कानून — सज़ा व पुराना मैपिंग सहित", n: `${SECTIONS.length}+ नोट्स` },
   { href: "/dhara?map=convert", icon: "layers", t: "IPC → BNS कन्वर्टर", d: "पुरानी धारा लिखें, नया रूप तुरंत देखें", n: "तुरंत" },
+  { href: "/samvidhan", icon: "landmark", t: "संविधान — 106 संशोधन", d: "1951 से 2023 तक हर संशोधन एक पंक्ति में + रोचक तथ्य", n: "नया" },
   { href: "/shabdkosh", icon: "book", t: "शब्दकोश", d: "पुलिस-कानून के आवश्यक शब्द, सरल अर्थ सहित", n: `${GLOSSARY.length}+ शब्द` },
   { href: "/praroop", icon: "fileText", t: "नमूना प्रारूप", d: "FIR, एरेस्ट-मेमो, पंचनामा… भरने-योग्य व प्रिंट-योग्य", n: "10 प्रारूप" },
   { href: "/quiz", icon: "bulb", t: "अभ्यास क्विज़", d: "तुरंत व्याख्या सहित — परीक्षा-तैयारी हेतु", n: "40 प्रश्न" },
-  { href: "/sahayak", icon: "chat", t: "ऑफ़लाइन चैट", d: "बिना इंटरनेट धाराएँ व प्रक्रिया पूछें", n: "निःशुल्क" },
   { href: "/helpline", icon: "phone", t: "हेल्पलाइन", d: "112, 1930, 1091… एक क्लिक में कॉल", n: "आपातकाल" },
   { href: "/adhikar", icon: "userCheck", t: "नागरिक अधिकार", d: "गिरफ़्तारी में अधिकार, न्यायदंश व संविधान", n: "जानें" },
+];
+
+const CHIPS = [
+  "धारा 302 अब क्या है",
+  "FIR कैसे दर्ज करें",
+  "ज़मानत के प्रकार",
+  "महिला हेल्पलाइन नंबर",
+  "साइबर ठगी में पहला क़दम",
+  "पंचनामा क्या है",
 ];
 
 export default function Home() {
   const [conv, setConv] = useState("");
   const [convOut, setConvOut] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const [reply, setReply] = useState<ChatReply | null>(null);
+  const [asked, setAsked] = useState("");
+  const ansRef = useRef<HTMLDivElement>(null);
+  const taRef = useRef<HTMLTextAreaElement>(null);
 
   const convert = (v: string) => {
     setConv(v);
@@ -63,79 +81,150 @@ export default function Home() {
     setConvOut(s ? `${s.law} ${s.sec} — ${s.title}` : `${hit.law} ${hit.sec}`);
   };
 
+  const askIt = (text?: string) => {
+    const query = (text ?? q).trim();
+    if (!query || thinking) return;
+    setQ(query);
+    setAsked(query);
+    setReply(null);
+    setThinking(true);
+    setTimeout(() => {
+      setReply(ask(query));
+      setThinking(false);
+      setTimeout(() => ansRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+    }, 420 + Math.random() * 380);
+  };
+
+  const autoGrow = (el: HTMLTextAreaElement) => {
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 132) + "px";
+  };
+
   return (
     <div>
-      {/* ───────── हीरो ───────── */}
-      <section className="hero">
-        <div className="wrap hero-inner py-12 md:py-20 grid gap-10 lg:grid-cols-2 items-center">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 px-3.5 py-1.5 text-[0.78rem] font-semibold text-white/90">
-              <Ico n="heart" s={13} filled className="text-[#e0b64a]" />
-              समाज सेवा · निःशुल्क · सभी के लिए
-            </p>
-            <h1 className="mt-4 text-4xl md:text-[3.4rem] font-extrabold leading-[1.12] tracking-tight">
-              पुलिस-क़ानून का
-              <br />
-              <span className="bg-gradient-to-r from-[#8fc3dd] to-[#3290bf] bg-clip-text text-transparent">सम्पूर्ण ज्ञानकोश</span>
-            </h1>
-            <p className="mt-4 text-white/75 text-[0.98rem] leading-relaxed max-w-xl">
-              भारत के नए फ़ौजदारी कानून — <b className="text-white">BNS · BNSS · BSA</b> — पर आधारित अध्ययन-सामग्री:{" "}
-              {SECTIONS.length}+ धारा-नोट्स, {QUESTIONS.length} विस्तृत प्रश्नोत्तर, {GLOSSARY.length}+ शब्दों का कोश, नमूना
-              प्रारूप, क्विज़ और ऑफ़लाइन सहायक चैट।
-            </p>
+      {/* ───────── चैट-प्रथम हीरो — Claude / ChatGPT शैली ───────── */}
+      <section className="hero-chat">
+        <div className="wrap max-w-[52rem] py-12 md:py-20 text-center">
+          <p className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[0.74rem] font-semibold text-muted">
+            <Ico n="heart" s={13} filled className="text-[var(--gold)]" />
+            समाज-सेवा · निःशुल्क · ऑफ़लाइन PWA
+          </p>
 
-            <div className="mt-6 max-w-xl">
-              <SearchBox big />
-            </div>
+          <h1 className="display mt-6 text-[clamp(2rem,5.2vw,3.4rem)] leading-[1.14]">
+            क़ानून पर कोई भी सवाल,
+            <br />
+            <span className="text-[var(--accent)]">तुरंत जवाब पाइए</span>
+          </h1>
+          <p className="mt-4 text-[0.95rem] md:text-[1.02rem] text-muted max-w-2xl mx-auto leading-relaxed">
+            भारत के नए फ़ौजदारी कानूनों — <b className="text-[var(--ink)]">BNS · BNSS · BSA</b> — पर आधारित सम्पूर्ण ज्ञानकोश:
+            धाराएँ, प्रक्रिया, अधिकार व हेल्पलाइन। नीचे लिखकर देखिए — जवाब आपके ब्राउज़र में ही खोजा जाता है।
+          </p>
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              {["धारा 302", "ज़मानत", "FIR", "साइबर ठगी", "पंचनामा"].map((t) => (
-                <a key={t} href={`/dhara?q=${encodeURIComponent(t)}`} className="btn-ghost-light btn !py-1.5 !px-3.5 !text-[0.8rem] !rounded-full">
-                  {t}
-                </a>
-              ))}
-            </div>
+          {/* संगीतकार — ChatGPT-शैली इनपुट */}
+          <form
+            className="composer mt-8 mx-auto max-w-2xl"
+            onSubmit={(e) => {
+              e.preventDefault();
+              askIt();
+            }}
+          >
+            <textarea
+              ref={taRef}
+              value={q}
+              rows={1}
+              onChange={(e) => {
+                setQ(e.target.value);
+                autoGrow(e.target);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  askIt();
+                }
+              }}
+              placeholder="पूछिए — धारा 302 अब क्या है? FIR कैसे दर्ज होती है?…"
+              aria-label="पुलिस-क़ानून प्रश्न लिखें"
+              className="composer-input"
+            />
+            <button type="submit" className="composer-send" disabled={!q.trim() || thinking} aria-label="पूछें">
+              {thinking ? (
+                <span className="composer-dot" aria-label="सोच रहा है">
+                  <i className="typing-dot" /><i className="typing-dot" /><i className="typing-dot" />
+                </span>
+              ) : (
+                <Ico n="arrowUp" s={18} strokeWidth={2.4} />
+              )}
+            </button>
+          </form>
+
+          <p className="mt-3 text-[0.72rem] text-muted flex items-center justify-center gap-1.5 flex-wrap">
+            <Ico n="shieldCheck" s={13} className="text-[var(--ok)]" />
+            100% ऑफ़लाइन — कोई डेटा कहीं नहीं जाता
+            <span className="mx-0.5">·</span> अध्ययन-सहायक है, विधिक सलाह नहीं
+          </p>
+
+          {/* सुझाव-चिप्स */}
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {CHIPS.map((c) => (
+              <button key={c} onClick={() => askIt(c)} className="chip">
+                {c}
+              </button>
+            ))}
           </div>
 
-          {/* ढाल कार्ड */}
-          <div className="hidden lg:flex justify-center">
-            <div className="relative">
-              <div className="absolute -inset-6 rounded-full bg-[#3290bf]/20 blur-3xl" />
-              <div className="relative w-72 h-72 rounded-3xl bg-white/8 border border-white/15 backdrop-blur-xl p-8 flex flex-col items-center justify-center gap-4">
-                <span className="grid h-24 w-24 place-items-center rounded-3xl bg-gradient-to-br from-[#3290bf] to-[#1c5a7d] text-white shadow-2xl shadow-[#3290bf]/40">
-                  <Ico n="shieldCheck" s={52} strokeWidth={1.6} />
-                </span>
-                <p className="text-white font-extrabold text-lg tracking-tight">{SITE.name}</p>
-                <p className="text-white/60 text-xs text-center leading-relaxed">
-                  1 जुलाई 2024 से
-                  <br />
-                  भारत के नए फ़ौजदारी कानून
-                </p>
-                <div className="grid grid-cols-3 gap-2 w-full mt-1">
-                  {NEWLAWS.map((n) => (
-                    <div key={n.tag} className="rounded-xl bg-white/10 border border-white/10 py-2 text-center">
-                      <p className="text-white font-extrabold text-sm">{n.tag}</p>
-                      <p className="text-white/50 text-[0.6rem] mt-0.5">धाराएँ</p>
-                    </div>
+          {/* इनलाइन उत्तर */}
+          <div ref={ansRef}>
+            {thinking && (
+              <div className="hero-answer fade-up">
+                <div className="msg-bot !bg-[var(--surface)] px-4 py-3 flex items-center gap-2 text-sm text-muted">
+                  <span className="composer-dot"><i className="typing-dot" /><i className="typing-dot" /><i className="typing-dot" /></span> ज्ञानकोश में खोज रहा हूँ…
+                </div>
+              </div>
+            )}
+            {reply && !thinking && (
+              <div className="hero-answer fade-up">
+                <div className="flex justify-end">
+                  <div className="msg-user px-3.5 py-2.5 max-w-[85%]">
+                    <p className="text-[0.9rem] font-medium">{asked}</p>
+                  </div>
+                </div>
+                <div className="msg-bot !bg-[var(--surface)] px-4 py-4 text-left">
+                  <Md text={reply.reply} className="!text-[0.88rem]" />
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3">
+                    {reply.sources.map((s) => (
+                      <Link key={s.href + s.label} href={s.href} className="chip !text-[0.74rem]">
+                        <Ico n="arrowRight" s={11} /> {s.label}
+                      </Link>
+                    ))}
+                    <Link href="/sahayak" className="chip chip-on !text-[0.74rem]">
+                      <Ico n="chat" s={11} /> सहायक में जारी रखें
+                    </Link>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  {reply.suggestions.map((s) => (
+                    <button key={s} onClick={() => askIt(s)} className="chip">
+                      {s}
+                    </button>
                   ))}
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 
-        {/* आँकड़े */}
-        <div className="border-t border-white/10 bg-black/15">
+        {/* आँकड़े-पट्टी */}
+        <div className="border-t border-[var(--line)] bg-[var(--surface)]">
           <div className="wrap py-5 grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               ["1059", "तीनों संहिताओं में कुल धाराएँ"],
               [`${SECTIONS.length}+`, "इस ज्ञानकोश में धारा-नोट्स"],
+              [`${AMENDMENTS.length}`, "संविधान संशोधन — सरल कथा"],
               [`${QUESTIONS.length}`, "विस्तृत प्रश्नोत्तर"],
-              ["100%", "निःशुल्क · ऑफ़लाइन PWA"],
             ].map(([v, k]) => (
               <div key={k} className="text-center md:text-start">
-                <p className="text-2xl md:text-3xl font-extrabold text-white">{v}</p>
-                <p className="text-white/55 text-[0.72rem] mt-0.5">{k}</p>
+                <p className="serif text-2xl md:text-3xl text-[var(--accent)]">{v}</p>
+                <p className="text-muted text-[0.72rem] mt-0.5">{k}</p>
               </div>
             ))}
           </div>
@@ -147,7 +236,7 @@ export default function Home() {
         <section className="py-12">
           <div className="flex items-end justify-between gap-3 mb-6">
             <div>
-              <h2 className="text-2xl font-extrabold tracking-tight">नए फ़ौजदारी कानून — एक नज़र में</h2>
+              <h2 className="display text-2xl md:text-[1.9rem]">नए फ़ौजदारी कानून — एक नज़र में</h2>
               <p className="text-sm text-muted mt-1">1 जुलाई 2024 से पूरे भारत में लागू</p>
             </div>
             <Link href="/dhara" className="btn hidden sm:inline-flex">
@@ -162,7 +251,7 @@ export default function Home() {
                   <span className={`law law-${n.tag}`}>{n.tag}</span>
                   <span className="text-[0.7rem] text-muted">{n.old}</span>
                 </div>
-                <h3 className="font-extrabold text-[1.05rem] mt-3 leading-snug">{n.name}</h3>
+                <h3 className="serif text-[1.15rem] mt-3 leading-snug">{n.name}</h3>
                 <p className="text-[0.72rem] text-muted mt-1">{n.count}</p>
                 <ul className="mt-4 space-y-1.5 text-[0.84rem]">
                   {n.pts.map((p) => (
@@ -186,7 +275,7 @@ export default function Home() {
             <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-[var(--accent)]/10 blur-2xl" />
             <div className="grid md:grid-cols-2 gap-6 items-center relative">
               <div>
-                <h2 className="text-xl md:text-2xl font-extrabold tracking-tight flex items-center gap-2.5">
+                <h2 className="display text-xl md:text-2xl flex items-center gap-2.5">
                   <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent)] text-white">
                     <Ico n="layers" s={20} />
                   </span>
@@ -226,7 +315,7 @@ export default function Home() {
 
         {/* ───────── सुविधाएँ ───────── */}
         <section className="pb-12">
-          <h2 className="text-2xl font-extrabold tracking-tight text-center">ज्ञानकोश के ख़ाने</h2>
+          <h2 className="display text-2xl md:text-[1.9rem] text-center">ज्ञानकोश के ख़ाने</h2>
           <p className="text-sm text-muted text-center mt-1">सब कुछ निःशुल्क — अध्ययन से नागरिक-सहायता तक</p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
@@ -244,12 +333,46 @@ export default function Home() {
           </div>
         </section>
 
+        {/* ───────── संविधान + रोचक तथ्य ───────── */}
+        <section className="pb-12">
+          <div className="grid lg:grid-cols-3 gap-4">
+            <Link href="/samvidhan" className="card card-lift p-6 lg:col-span-1 group bg-gradient-to-br from-[var(--accent-soft)] to-transparent">
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--accent)] text-white">
+                <Ico n="landmark" s={24} />
+              </span>
+              <h3 className="display text-lg mt-4">संविधान — 106 संशोधनों की सरल कथा</h3>
+              <p className="text-[0.86rem] text-muted mt-1.5 leading-relaxed">
+                पहले संशोधन (1951) से नारी शक्ति वंदन (2023) तक — हर संशोधन एक पंक्ति में, दशक-फ़िल्टर व खोज सहित। परीक्षा-दृष्टि से महत्वपूर्ण संशोधन चिह्नित।
+              </p>
+              <p className="mt-3 inline-flex items-center gap-1.5 font-bold text-sm text-[var(--accent)]">
+                टाइमलाइन देखें <Ico n="arrowRight" s={14} />
+              </p>
+            </Link>
+            <div className="lg:col-span-2">
+              <h3 className="display text-lg mb-3 flex items-center gap-2">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--warn-soft)] text-[var(--warn)]">
+                  <Ico n="bulb" s={16} />
+                </span>
+                क्या आप जानते हैं?
+              </h3>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {LAW_FACTS.slice(0, 4).map((f) => (
+                  <article key={f.t} className="card p-4">
+                    <h4 className="font-bold text-[0.88rem] leading-snug">{f.t}</h4>
+                    <p className="text-[0.78rem] text-muted mt-1.5 leading-relaxed">{f.d}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* ───────── हेल्पलाइन पट्टी ───────── */}
         <section className="pb-12">
           <div className="card p-6" style={{ background: "linear-gradient(135deg, #2c3f49, #1d2f39)" }}>
             <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
               <h2 className="text-lg font-extrabold text-white flex items-center gap-2">
-                <Ico n="phone" s={19} className="text-[#e0b64a]" /> आपातकाल में — एक क्लिक, एक कॉल
+                <Ico n="phone" s={19} className="text-[var(--gold)]" /> आपातकाल में — एक क्लिक, एक कॉल
               </h2>
               <Link href="/helpline" className="btn-ghost-light btn !py-1.5 !px-3.5 !text-[0.8rem]">
                 सभी हेल्पलाइन <Ico n="arrowRight" s={13} />
@@ -272,7 +395,7 @@ export default function Home() {
         <section className="pb-12">
           <div className="flex items-end justify-between gap-3 mb-6">
             <div>
-              <h2 className="text-2xl font-extrabold tracking-tight">प्रश्नोत्तर से</h2>
+              <h2 className="display text-2xl md:text-[1.9rem]">प्रश्नोत्तर से</h2>
               <p className="text-sm text-muted mt-1">सबसे पूछे जाने वाले विषय</p>
             </div>
             <Link href="/prashn" className="btn hidden sm:inline-flex">
@@ -281,7 +404,7 @@ export default function Home() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {["q01", "q02", "q09", "q14", "q22", "q30"].map((id) => {
-              const x = QUESTIONS.find((q) => q.id === id)!;
+              const x = QUESTIONS.find((qq) => qq.id === id)!;
               return (
                 <Link key={id} href={`/prashn?q=${encodeURIComponent(x.q)}`} className="card card-lift p-4 group">
                   <span className="law law-old">{x.cat}</span>

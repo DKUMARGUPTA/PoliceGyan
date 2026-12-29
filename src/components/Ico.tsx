@@ -51,6 +51,14 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
     </>
   ),
+  landmark: (
+    <>
+      <path d="M3 22h18" />
+      <path d="M6 18v-7M10 18v-7M14 18v-7M18 18v-7" />
+      <path d="m12 2 9 5H3Z" />
+    </>
+  ),
+  arrowUp: <path d="M12 19V5m-7 7 7-7 7 7" />,
   gavel: (
     <>
       <path d="m14.5 12.5-8 8a2.12 2.12 0 1 1-3-3l8-8" />

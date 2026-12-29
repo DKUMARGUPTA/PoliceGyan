@@ -19,6 +19,7 @@ const COLS: { title: string; links: { href: string; label: string; icon?: string
       { href: "/helpline", label: "आपातकालीन हेल्पलाइन", icon: "phone" },
       { href: "/adhikar", label: "गिरफ़्तारी में आपके अधिकार", icon: "userCheck" },
       { href: "/adhikar#mukadama", label: "महत्वपूर्ण न्यायदंश", icon: "gavel" },
+      { href: "/samvidhan", label: "संविधान — 106 संशोधन", icon: "landmark" },
       { href: "/sahayak", label: "ऑफ़लाइन सहायक चैट", icon: "chat" },
       { href: "/dhara?map=convert", label: "IPC → BNS कन्वर्टर", icon: "layers" },
     ],
@@ -29,7 +30,7 @@ const COLS: { title: string; links: { href: string; label: string; icon?: string
       { href: "https://www.indiacode.nic.in", label: "India Code (आधिकारिक)", icon: "external" },
       { href: "https://cybercrime.gov.in", label: "साइबर अपराध पोर्टल", icon: "external" },
       { href: "https://nalsa.gov.in", label: "NALSA विधिक सहायता", icon: "external" },
-      { href: "https://www.mha.gov.in", label: "गृह मंत्रालय", icon: "external" },
+      { href: "https://leanvidhan.kuber.studio", label: "Leanvidhan (संविधान-डेटा)", icon: "external" },
     ],
   },
 ];

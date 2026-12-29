@@ -6,6 +6,7 @@ import { QUESTIONS } from "@/data/questions";
 import { SECTIONS, IPC_TO_NEW } from "@/data/sections";
 import { GLOSSARY } from "@/data/glossary";
 import { HELPLINES } from "@/data/helplines";
+import { AMENDMENTS } from "@/data/samvidhan";
 import { tokens } from "./search";
 
 export interface ChatSource {
@@ -134,6 +135,24 @@ export function ask(query: string): ChatReply {
     }
   }
 
+  /* संविधान संशोधन — संख्या पहचान */
+  const am = tl.match(/(\d{1,3})\s*(?:वाँ|वा|वें|वे|th)?\s*(?:संविधान\s*|constitutional\s*)?(?:संशोधन|amendment)/) || tl.match(/(?:संशोधन|amendment)\s*(?:संख्या|number|#)?\s*(\d{1,3})/);
+  if (am) {
+    const hit = AMENDMENTS.find((a) => a.n === +am[1]);
+    if (hit)
+      return {
+        reply: `**${hit.n}वाँ संविधान संशोधन (${hit.year}) — ${hit.name}**\n\n${hit.line}`,
+        sources: [{ label: "सभी 106 संशोधन — संविधान", href: "/samvidhan" }],
+        suggestions: [`${AMENDMENTS[41].n}वाँ संशोधन`, `${AMENDMENTS[85].n}वाँ संशोधन`, "हेल्पलाइन नंबर"],
+      };
+  }
+  if (/संविधान\s*(संशोधन|amendment)?/.test(tl) && /कितने|सूची|सारे|कौन से|all|list/.test(tl))
+    return {
+      reply: `भारत के संविधान में अब तक **${AMENDMENTS.length} संशोधन** (1951–2023) हुए हैं — 710 पाठ-संपादनों के साथ।\n\nनारी शक्ति वंदन (106वाँ, 2023) नवीनतम है। हर संशोधन की सरल कथा संविधान पृष्ठ पर है।`,
+      sources: [{ label: "संविधान — 106 संशोधन", href: "/samvidhan" }],
+      suggestions: ["42वाँ संशोधन", "86वाँ संशोधन", "73वाँ संशोधन"],
+    };
+
   /* धारा-संख्या सीधी खोज */
   const m = tl.match(SOLO_SECTION_RE);
   if (m) {
@@ -156,9 +175,15 @@ export function ask(query: string): ChatReply {
   /* हेल्पलाइन इरादा */
   if (/helpline|हेल्पलाइन|नंबर|number|फोन|phone|मदद के लिए|call|कॉल/.test(tl)) {
     const ts = tokens(q);
-    const matched = HELPLINES.filter(
-      (h) => ts.some((t) => `${h.name} ${h.desc} ${h.tags.join(" ")}`.toLowerCase().includes(t)) || /112|100|1091|181|1098|1930|14567|15100|139|14416|14446/.test(tl)
-    );
+    const hay = (h: (typeof HELPLINES)[number]) => `${h.name} ${h.desc} ${h.tags.join(" ")}`.toLowerCase();
+    // जितने अधिक शब्द मैच, उतना ऊपर
+    const scored = HELPLINES.map((h) => {
+      const m = ts.filter((t) => hay(h).includes(t)).length;
+      return { h, m };
+    })
+      .filter((r) => r.m > 0)
+      .sort((a, b) => b.m - a.m);
+    const matched = scored.length ? scored.map((r) => r.h) : /112|100|1091|181|1098|1930|14567|15100|139|14416|14446/.test(tl) ? HELPLINES : [];
     if (matched.length) {
       const list = matched.slice(0, 5).map((h) => `**${h.num} — ${h.name}**\n${h.desc}`).join("\n\n");
       return {
