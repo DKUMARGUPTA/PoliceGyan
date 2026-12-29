@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# PoliceGyan — समाज सेवा ज्ञानकोश
