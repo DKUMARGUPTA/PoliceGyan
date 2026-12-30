@@ -5,6 +5,7 @@ import Link from "next/link";
 import Ico from "@/components/Ico";
 import { PageHead } from "@/components/Blocks";
 import QUIZ from "@/data/quiz.json";
+import SETS from "@/data/quiz-sets.json";
 
 interface Q {
   id: number;
@@ -13,6 +14,7 @@ interface Q {
   opts: string[];
   a: number;
   why: string;
+  ref?: { l: string; u: string };
 }
 
 const ROUND = 10;
@@ -32,6 +34,8 @@ export default function QuizClient() {
 
   const [phase, setPhase] = useState<"start" | "play" | "end">("start");
   const [cat, setCat] = useState("मिश्रित");
+  const [mode, setMode] = useState<"random" | "sets">("random");
+  const [setSel, setSetSel] = useState<number | null>(null);
   const [round, setRound] = useState<Q[]>([]);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -52,6 +56,17 @@ export default function QuizClient() {
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(t);
   }, [phase]);
+
+  const startSet = (i: number) => {
+    setSetSel(i);
+    setRound(SETS[i].questions as unknown as Q[]);
+    setIdx(0);
+    setScore(0);
+    setPicked(null);
+    setShowWhy(false);
+    setSeconds(0);
+    setPhase("play");
+  };
 
   const start = () => {
     const pool = cat === "मिश्रित" ? ALL : ALL.filter((x) => x.cat === cat);
@@ -109,7 +124,7 @@ export default function QuizClient() {
       <PageHead
         icon="bulb"
         title="अभ्यास क्विज़"
-        sub={`${ALL.length} प्रश्नों के भंडार से हर बार नया सेट — तुरंत उत्तर-व्याख्या, स्कोर व समय। परीक्षा-प्रशिक्षुओं के लिए उपयुक्त।`}
+        sub={`${ALL.length} रैंडम-पूल + ${SETS.reduce((n, s) => n + s.count, 0)} सेट-प्रश्न — 25 थीम-सेट, 100+ शब्द व्याख्या व संदर्भ-लिंक सहित। परीक्षा-प्रशिक्षुओं के लिए उपयुक्त।`}
       />
 
       <div className="wrap py-8 max-w-3xl">
@@ -120,16 +135,46 @@ export default function QuizClient() {
             </span>
             <h2 className="text-2xl font-extrabold">क्विज़ शुरू करें</h2>
             <p className="text-sm text-muted mt-2 max-w-md mx-auto leading-relaxed">
-              {ROUND} यादृच्छिक प्रश्न · तुरंत उत्तर + व्याख्या · कोई नकारात्मक अंकन नहीं। आपका सर्वश्रेष्ठ स्कोर आपके ही ब्राउज़र में सुरक्षित रहता है।
+              {mode === "random"
+                ? `${ROUND} यादृच्छिक प्रश्न · तुरंत उत्तर + व्याख्या · कोई नकारात्मक अंकन नहीं।`
+                : `${SETS.length} थीम-सेट — ${SETS.reduce((n, s) => n + s.count, 0)} सत्यापित प्रश्न, 100+ शब्द व्याख्या व संदर्भ-लिंक सहित।`}
             </p>
 
             <div className="mt-5 flex flex-wrap justify-center gap-1.5">
-              {CATS.map((c) => (
-                <button key={c} onClick={() => setCat(c)} className={`chip ${cat === c ? "chip-on" : ""}`}>
-                  {c}
-                </button>
-              ))}
+              <button onClick={() => setMode("random")} className={`chip ${mode === "random" ? "chip-on" : ""}`}>
+                रैंडम राउंड
+              </button>
+              <button onClick={() => setMode("sets")} className={`chip ${mode === "sets" ? "chip-on" : ""}`}>
+                25 थीम-सेट
+              </button>
             </div>
+
+            {mode === "random" && (
+              <div className="mt-5 flex flex-wrap justify-center gap-1.5">
+                {CATS.map((c) => (
+                  <button key={c} onClick={() => setCat(c)} className={`chip ${cat === c ? "chip-on" : ""}`}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {mode === "sets" && (
+              <div className="mt-5 grid gap-2 text-left max-h-[380px] overflow-y-auto pr-1">
+                {SETS.map((s) => (
+                  <button key={s.id} onClick={() => startSet(s.id - 1)} className="card card-lift p-3.5 flex items-center gap-3 text-left">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] font-extrabold text-[0.85rem]">
+                      {String(s.id).padStart(2, "0")}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-bold text-[0.9rem] leading-snug">{s.title.replace(/^सेट \d+ — /, "")}</span>
+                      <span className="block text-[0.72rem] text-muted mt-0.5">{s.count} प्रश्न · व्याख्या + संदर्भ-लिंक</span>
+                    </span>
+                    <Ico n="arrowRight" s={15} />
+                  </button>
+                ))}
+              </div>
+            )}
 
             {best !== null && (
               <p className="mt-4 text-sm text-muted">
@@ -137,9 +182,11 @@ export default function QuizClient() {
               </p>
             )}
 
-            <button onClick={start} className="btn btn-primary mt-6 !px-8 !py-3 text-base">
-              <Ico n="sparkles" s={17} /> प्रारंभ करें
-            </button>
+            {mode === "random" && (
+              <button onClick={start} className="btn btn-primary mt-6 !px-8 !py-3 text-base">
+                <Ico n="sparkles" s={17} /> प्रारंभ करें
+              </button>
+            )}
           </div>
         )}
 
@@ -193,6 +240,13 @@ export default function QuizClient() {
                 <div className="mt-4 rounded-xl bg-[var(--accent-soft)] p-3.5 text-[0.86rem] leading-relaxed fade-up">
                   <b>{picked === cur.a ? "सही! " : "सही उत्तर: [" + ["क", "ख", "ग", "घ"][cur.a] + "] — "}</b>
                   {cur.why}
+                  {cur.ref && (
+                    <div className="mt-2.5 pt-2.5 border-t border-[var(--line)]">
+                      <Link href={cur.ref.u} className="inline-flex items-center gap-1.5 text-[0.76rem] font-bold text-[var(--accent)] hover:underline">
+                        <Ico n="external" s={13} /> संदर्भ: {cur.ref.l}
+                      </Link>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -218,7 +272,10 @@ export default function QuizClient() {
               समय: {mm}:{ss} · सर्वश्रेष्ठ: {best}%
             </p>
             <div className="flex flex-wrap justify-center gap-2 mt-6">
-              <button onClick={start} className="btn btn-primary">
+              <button
+                onClick={() => (setSel !== null ? startSet(setSel) : start())}
+                className="btn btn-primary"
+              >
                 <Ico n="refresh" s={15} /> फिर से खेलें
               </button>
               <Link href="/dhara" className="btn">
