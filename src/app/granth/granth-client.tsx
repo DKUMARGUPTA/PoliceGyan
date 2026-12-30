@@ -67,6 +67,9 @@ function GranthInner() {
         setTab("bhag");
         setOpenPart(hit.part);
         setOpenArt(art.toUpperCase());
+        setTimeout(() => {
+          document.getElementById(`art-${art.toUpperCase()}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 250);
       }
     } else if (sched) {
       setTab("sched");
@@ -175,32 +178,39 @@ function GranthInner() {
           </div>
         )}
 
-        {/* भाग/अनुच्छेद */}
-        {tab === "bhag" && !searchMode && (
-          <>
-            <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {PARTS.map((p) => (
-                <button
-                  key={p.label}
-                  onClick={() => { setOpenPart(openPart === p.part ? null : p.part); setOpenArt(null); }}
-                  className={`card p-3.5 text-left transition ${openPart === p.part ? "border-[var(--accent)]" : "hover:border-[var(--accent)]"}`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="law law-old shrink-0">{p.part}</span>
-                    <span className="font-bold text-[0.9rem] leading-snug min-w-0">{p.hi || p.label}</span>
-                  </div>
-                  <div className="mt-1 text-[0.7rem] text-muted">{p.articles.length} अनुच्छेद</div>
-                </button>
-              ))}
-            </div>
-
-            {shownPart && (
-              <div className="mt-6">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h2 className="text-lg font-extrabold">भाग {shownPart.part} — {shownPart.hi || shownPart.label}</h2>
-                  <Link href="/adhikar" className="chip !text-[0.7rem]">मौलिक अधिकार हिंदी व्याख्या →</Link>
+        {/* भाग/अनुच्छेद — चयन पर पूरा दृश्य बदलता है (मोबाइल-मैत्री) */}
+        {tab === "bhag" && !searchMode && !openPart && (
+          <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {PARTS.map((p) => (
+              <button
+                key={p.label}
+                onClick={() => { setOpenPart(p.part); setOpenArt(p.articles[0]?.no ?? null); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                className="card p-3.5 text-left transition hover:border-[var(--accent)]"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="law law-old shrink-0">{p.part}</span>
+                  <span className="font-bold text-[0.9rem] leading-snug min-w-0">{p.hi || p.label}</span>
                 </div>
-                <div className="mt-3 space-y-2.5">
+                <div className="mt-1 text-[0.7rem] text-muted">{p.articles.length} अनुच्छेद</div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {tab === "bhag" && !searchMode && openPart && shownPart && (
+          <div className="mt-5">
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                onClick={() => { setOpenPart(null); setOpenArt(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                className="chip !text-[0.75rem] font-bold"
+              >
+                ← सभी भाग
+              </button>
+              <h2 className="text-lg font-extrabold">भाग {shownPart.part} — {shownPart.hi || shownPart.label}</h2>
+              <span className="text-xs text-muted">{shownPart.articles.length} अनुच्छेद</span>
+              <Link href="/adhikar" className="chip !text-[0.7rem]">मौलिक अधिकार हिंदी व्याख्या →</Link>
+            </div>
+            <div className="mt-3 space-y-2.5">
                   {shownPart.articles.length === 0 && (
                     <Empty text="इस भाग के अनुच्छेद निरस्त हो चुके हैं (संविधान-पाठ में केवल टिप्पणी उपलब्ध)।" />
                   )}
@@ -234,10 +244,8 @@ function GranthInner() {
                       </div>
                     );
                   })}
-                </div>
-              </div>
-            )}
-          </>
+            </div>
+          </div>
         )}
 
         {/* खोज-परिणाम */}
