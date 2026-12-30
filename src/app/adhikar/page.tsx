@@ -100,7 +100,7 @@ export default function AdhikarPage() {
             </Alert>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {CONSTITUTION_BITS.map((b) => {
-                const no = b.t.replace("अनुच्छेद ", "").replace(/[^0-9A-Za-z]/g, "");
+                const no = b.t.replace("अनुच्छेद ", "").split("(")[0].replace(/[^0-9A-Za-z]/g, "");
                 const full = ARTICLE_TEXTS.find((a) => a.no.toLowerCase() === no.toLowerCase());
                 return (
                   <article key={b.t} className="card card-lift p-4">
