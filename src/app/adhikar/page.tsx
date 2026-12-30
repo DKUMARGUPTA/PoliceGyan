@@ -5,6 +5,7 @@ import Link from "next/link";
 import Ico from "@/components/Ico";
 import { PageHead, Alert } from "@/components/Blocks";
 import { RIGHT_GROUPS, CASES, CONSTITUTION_BITS } from "@/data/rights";
+import { ARTICLE_TEXTS } from "@/data/articles";
 
 export default function AdhikarPage() {
   const [tab, setTab] = useState<"rights" | "cases" | "constitution">("rights");
@@ -98,12 +99,26 @@ export default function AdhikarPage() {
               किसी भी विधि/प्रक्रिया की वैधता अंततः संविधान की कसौटी पर जाँची जाती है।
             </Alert>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {CONSTITUTION_BITS.map((b) => (
-                <article key={b.t} className="card card-lift p-4">
-                  <h2 className="font-extrabold text-[var(--accent)]">{b.t}</h2>
-                  <p className="text-[0.84rem] leading-relaxed text-[var(--ink-soft)] mt-1.5">{b.d}</p>
-                </article>
-              ))}
+              {CONSTITUTION_BITS.map((b) => {
+                const no = b.t.replace("अनुच्छेद ", "").replace(/[^0-9A-Za-z]/g, "");
+                const full = ARTICLE_TEXTS.find((a) => a.no.toLowerCase() === no.toLowerCase());
+                return (
+                  <article key={b.t} className="card card-lift p-4">
+                    <h2 className="font-extrabold text-[var(--accent)]">{b.t}</h2>
+                    <p className="text-[0.84rem] leading-relaxed text-[var(--ink-soft)] mt-1.5">{b.d}</p>
+                    {full && (
+                      <details className="mt-3 group">
+                        <summary className="cursor-pointer text-[0.76rem] font-bold text-[var(--accent)] select-none">
+                          मूल पाठ (आधिकारिक) ▾
+                        </summary>
+                        <p className="mt-2 text-[0.78rem] italic leading-relaxed text-muted border-s-2 border-[var(--line)] ps-3">
+                          {full.text}
+                        </p>
+                      </details>
+                    )}
+                  </article>
+                );
+              })}
             </div>
             <div className="card p-5">
               <h2 className="font-bold text-sm flex items-center gap-2 mb-3">

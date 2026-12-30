@@ -7,6 +7,7 @@ import { SECTIONS, IPC_TO_NEW } from "@/data/sections";
 import { GLOSSARY } from "@/data/glossary";
 import { HELPLINES } from "@/data/helplines";
 import { AMENDMENTS } from "@/data/samvidhan";
+import { ARTICLE_TEXTS } from "@/data/articles";
 import { tokens } from "./search";
 
 export interface ChatSource {
@@ -133,6 +134,18 @@ export function ask(query: string): ChatReply {
         suggestions: ["धारा 302", "धारा 420", "धारा 376"],
       };
     }
+  }
+
+  /* अनुच्छेद (मौलिक अधिकार) — मूल पाठ */
+  const art = tl.match(/(?:अनुच्छेद|article)\s*[:\-]?\s*(\d{1,2}a?)/) || tl.match(/(\d{1,2}a?)\s*(?:वाँ|वा|वें)?\s*अनुच्छेद/);
+  if (art) {
+    const hit = ARTICLE_TEXTS.find((a) => a.no.toLowerCase() === art[1].toLowerCase());
+    if (hit)
+      return {
+        reply: `**संविधान — अनुच्छेद ${hit.no} (${hit.title})**\n\n${hit.hi}\n\n---\n\n📜 **मूल पाठ (आधिकारिक):**\n\n"${hit.text}"`,
+        sources: [{ label: `अनुच्छेद ${hit.no} — अधिकार पृष्ठ`, href: "/adhikar#constitution" }],
+        suggestions: ["अनुच्छेद 21", "अनुच्छेद 32", "42वाँ संशोधन"],
+      };
   }
 
   /* संविधान संशोधन — संख्या पहचान */

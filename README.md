@@ -102,4 +102,5 @@ public/                        ← PWA manifest, service worker, icons, robots
 
 ---
 साभार: अधिनियमों के आधिकारिक पाठ (India Code), BPRD (MHA) हैंडबुक, PRS India व सार्वजनिक न्यायालय-निर्णयों पर आधारित अध्ययन-सार।
+मौलिक अधिकारों का मूल पाठ (अनुच्छेद 14, 19, 20, 21, 21A, 22, 32, 39A, 51A) विधि एवं न्याय मंत्रालय के आधिकारिक संस्करण से लिया गया (PDF-स्रोत: [nyaya-gpt](https://github.com/Debapriya-source/nyaya-gpt))।
 संविधान-संशोधनों की सार-सामग्री एवं "क्या आप जानते हैं?" तथ्य [Leanvidhan](https://leanvidhan.kuber.studio) (Apache 2.0) के खुले डेटा से हिंदी में अनुकूलित; संशोधन-वर्ष India Code के आधिकारिक अधिनियम-वर्ष हैं।
