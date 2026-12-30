@@ -17,6 +17,10 @@
 | `/helpline` | आपातकालीन निर्देशिका — एक क्लिक में कॉल |
 | `/adhikar` | नागरिक अधिकार, 11 न्यायदंश, संवैधानिक अनुच्छेद |
 | `/samvidhan` | संविधान — 106 संशोधनों की सरल कथा (दशक-फ़िल्टर सहित) + रोचक तथ्य |
+| `/parichay` | हमारे बारे में — मिशन, स्रोत व विश्वसनीयता |
+| `/sampark` | संपर्क करें — सुझाव व त्रुटि-सूचना |
+| `/gopniyata` | गोपनीयता नीति — कोई ट्रैकिंग नहीं |
+| `/asiim` | अस्वीकरण व उपयोग-शर्तें |
 | `/sahayak` | ऑफ़लाइन सहायक चैट |
 
 ## 🚀 चलाने का तरीका
@@ -59,7 +63,7 @@ src/
 │   ├── chat-engine.ts         ← ऑफ़लाइन चैट इंजिन (खोज/मिलान + आशय-पहचान)
 │   └── search.ts              ← सामान्य खोज सहायक
 ├── components/                ← Navbar, Footer, Ico, SearchBox, Blocks, Md
-└── app/                       ← Next.js App Router पेज (10 routes + not-found)
+└── app/                       ← Next.js App Router पेज (14 routes + sitemap + not-found)
 public/                        ← PWA manifest, service worker, icons, robots
 ```
 

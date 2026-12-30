@@ -87,7 +87,16 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="wrap py-4 flex flex-col md:flex-row items-center justify-between gap-2 text-[0.75rem] text-white/50">
+        <div className="wrap py-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[0.78rem]">
+          <Link href="/parichay" className="text-white/70 hover:text-white no-underline">हमारे बारे में</Link>
+          <span className="text-white/20">·</span>
+          <Link href="/sampark" className="text-white/70 hover:text-white no-underline">संपर्क करें</Link>
+          <span className="text-white/20">·</span>
+          <Link href="/gopniyata" className="text-white/70 hover:text-white no-underline">गोपनीयता नीति</Link>
+          <span className="text-white/20">·</span>
+          <Link href="/asiim" className="text-white/70 hover:text-white no-underline">अस्वीकरण</Link>
+        </div>
+        <div className="wrap py-4 flex flex-col md:flex-row items-center justify-between gap-2 text-[0.75rem] text-white/50 border-t border-white/10">
           <p>
             © {SITE.year} {SITE.name} · {SITE.partnerName} द्वारा समर्थित · समाज सेवा परियोजना
           </p>

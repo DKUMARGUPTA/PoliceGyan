@@ -7,7 +7,11 @@ export const SITE = {
   taglineFull: "प्रश्नोत्तरी • धाराएँ • ऑफ़लाइन सहायक चैट",
   description:
     "पुलिस अधिकारियों एवं परीक्षार्थियों हेतु अनुसंधान (Investigation) की सम्पूर्ण अध्ययन सामग्री — 30 विस्तृत प्रश्नोत्तर, BNSS/BNS/BSA धाराएँ, नमूना प्रारूप, क्विज़ और बिना इंटरनेट चलने वाली सहायक चैट।",
-  url: "https://www.docopdf.com",
+  // साइट का पब्लिक URL (SEO — canonical/OG/sitemap इसी से बनते हैं)
+  url: "https://policegyan.vercel.app",
+  // संपर्क ईमेल — खाली है तो संपर्क पृष्ठ पर ईमेल-खंड नहीं दिखेगा
+  contactEmail: "",
+  ogImage: "/og-image.png",
   partnerName: "DocoPDF",
   year: new Date().getFullYear(),
 };
