@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
@@ -6,67 +6,94 @@ import Footer from "@/components/Footer";
 import SiteReady from "@/components/SiteReady";
 import { SITE } from "@/config";
 
-// स्व-होस्टेड वैरिएबल फ़ॉन्ट — Google Fonts पर निर्भरता नहीं (गोपनीयता + तेज़ + ऑफ़लाइन)
-const deva = localFont({
+// स्व-होस्टेड वैरिएबल/स्टैटिक फ़ॉन्ट — Google Fonts पर कोई बाहरी कॉल नहीं (गोपनीयता + ऑफ़लाइन)
+const notoDeva = localFont({
   src: "../fonts/NotoSansDevanagari.ttf",
   weight: "100 900",
   display: "swap",
-  variable: "--font-deva",
+  variable: "--font-noto",
   fallback: ["Nirmala UI", "Mangal", "system-ui", "sans-serif"],
 });
-const inter = localFont({
-  src: "../fonts/Inter.ttf",
-  weight: "100 900",
+const tiroHindi = localFont({
+  src: "../fonts/TiroDevanagariHindi-Regular.ttf",
+  weight: "400",
   display: "swap",
-  variable: "--font-inter",
-  fallback: ["system-ui", "sans-serif"],
+  variable: "--font-tiro",
+  fallback: ["Noto Serif Devanagari", "Georgia", "serif"],
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
     default: `${SITE.name} — ${SITE.tagline}`,
-    template: `%s | ${SITE.name}`,
+    template: `%s · ${SITE.name}`,
   },
   description: SITE.description,
-  manifest: "/manifest.webmanifest",
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  manifest: "/manifest.json",
+  icons: { icon: "/icon.svg" },
+  alternates: { canonical: "/" },
   openGraph: {
     title: `${SITE.name} — ${SITE.tagline}`,
     description: SITE.description,
-    url: SITE.url,
-    siteName: SITE.name,
     locale: "hi_IN",
     type: "website",
+    siteName: SITE.name,
+    url: SITE.url,
+    images: [{ url: SITE.ogImage, width: 1200, height: 630, alt: `${SITE.name} — ${SITE.tagline}` }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE.name} — ${SITE.tagline}`,
+    description: SITE.description,
+    images: [SITE.ogImage],
   },
 };
 
-const NAV = [
-  { href: "/", label: "होम" },
-  { href: "/questions", label: "प्रश्नोत्तरी" },
-  { href: "/sections", label: "धाराएँ" },
-  { href: "/converter", label: "IPC→BNS" },
-  { href: "/chat", label: "सहायक चैट" },
-  { href: "/formats", label: "प्रारूप" },
-  { href: "/quiz", label: "क्विज़" },
-  { href: "/glossary", label: "शब्दावली" },
-  { href: "/about", label: "हमारे बारे में" },
-];
+export const viewport: Viewport = {
+  themeColor: "#22333d",
+  width: "device-width",
+  initialScale: 1,
+};
+
+const themeScript = `try{var t=localStorage.getItem('pg-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.dataset.theme='dark'}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="hi" className={`${deva.variable} ${inter.variable}`}>
+    <html lang="hi" suppressHydrationWarning className={`${notoDeva.variable} ${tiroHindi.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: `${SITE.name} — ${SITE.tagline}`,
+              alternateName: SITE.nameHi,
+              url: SITE.url,
+              description: SITE.description,
+              inLanguage: "hi-IN",
+              isAccessibleForFree: true,
+              publisher: {
+                "@type": "Organization",
+                name: SITE.name,
+                url: SITE.url,
+                logo: { "@type": "ImageObject", url: `${SITE.url}/icon-512.png` },
+              },
+              potentialAction: {
+                "@type": "SearchAction",
+                target: { "@type": "EntryPoint", urlTemplate: `${SITE.url}/dhara?q={search_term_string}` },
+                "query-input": "required name=search_term_string",
+              },
+            }),
+          }}
+        />
+      </head>
       <body>
-        <SiteReady />
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-brand-accent focus:px-3 focus:py-2 focus:text-white"
-        >
-          मुख्य सामग्री पर जाएँ
-        </a>
-        <Navbar nav={NAV} />
-        <main id="main" className="min-h-[70vh]">{children}</main>
+        <Navbar />
+        <main id="main">{children}</main>
         <Footer />
+        <SiteReady />
       </body>
     </html>
   );
