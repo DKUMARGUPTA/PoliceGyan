@@ -10,6 +10,7 @@ export const NAV_LINKS = [
   { href: "/prashn", label: "प्रश्नोत्तर", icon: "quiz" },
   { href: "/dhara", label: "धाराएँ", icon: "scale" },
   { href: "/samvidhan", label: "संविधान", icon: "landmark" },
+  { href: "/granth", label: "संविधान पाठ", icon: "book" },
   { href: "/shabdkosh", label: "शब्दकोश", icon: "book" },
   { href: "/praroop", label: "प्रारूप", icon: "fileText" },
   { href: "/quiz", label: "क्विज़", icon: "bulb" },

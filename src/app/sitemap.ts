@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/", priority: 1.0, freq: "weekly" as const },
     { path: "/prashn", priority: 0.9, freq: "weekly" as const },
     { path: "/dhara", priority: 0.9, freq: "weekly" as const },
+    { path: "/granth", priority: 0.9, freq: "weekly" as const },
     { path: "/samvidhan", priority: 0.8, freq: "monthly" as const },
     { path: "/sahayak", priority: 0.8, freq: "monthly" as const },
     { path: "/helpline", priority: 0.8, freq: "monthly" as const },

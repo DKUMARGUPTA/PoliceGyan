@@ -1,0 +1,278 @@
+"use client";
+
+import { useMemo, useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import Ico from "@/components/Ico";
+import { PageHead, Empty } from "@/components/Blocks";
+import granth from "@/data/granth.json";
+import { tokens } from "@/lib/search";
+
+interface Article {
+  no: string;
+  title: string;
+  text: string;
+}
+interface Part {
+  part: string;
+  label: string;
+  hi: string;
+  articles: Article[];
+}
+interface Sched {
+  n: number;
+  titleEn: string;
+  hi: string;
+  text: string;
+}
+
+const PARTS = granth.parts as Part[];
+const SCHEDS = granth.schedules as Sched[];
+const PREAMBLE = granth.preamble as string;
+
+const TABS = [
+  { key: "bhag", label: "भाग व अनुच्छेद", ico: "book" },
+  { key: "sched", label: "अनुसूचियाँ", ico: "fileText" },
+  { key: "pre", label: "प्रस्तावना", ico: "star" },
+];
+
+/** रोमन ↔ संख्या (भाग I = 1 … XXII = 22) */
+function partKey(input: string): Part | undefined {
+  const s = input.trim().toUpperCase();
+  const ROM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII",
+    "XIII", "XIV", "XIVA", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII"];
+  if (/^\d+$/.test(s)) {
+    const i = parseInt(s, 10);
+    const roman = i === 4 ? ["IV", "IVA"] : i === 9 ? ["IX", "IXA", "IXB"] : i === 14 ? ["XIV", "XIVA"] : [ROM[i - 1]];
+    return PARTS.find((p) => roman.includes(p.part));
+  }
+  return PARTS.find((p) => p.part === s);
+}
+
+function GranthInner() {
+  const params = useSearchParams();
+  const [tab, setTab] = useState<"bhag" | "sched" | "pre">("bhag");
+  const [q, setQ] = useState("");
+  const [openPart, setOpenPart] = useState<string | null>(null);
+  const [openArt, setOpenArt] = useState<string | null>(null);
+  const [openSched, setOpenSched] = useState<number | null>(null);
+
+  useEffect(() => {
+    const art = params.get("art");
+    const part = params.get("part");
+    const sched = params.get("sched");
+    if (art) {
+      const hit = PARTS.find((p) => p.articles.some((a) => a.no.toLowerCase() === art.toLowerCase()));
+      if (hit) {
+        setTab("bhag");
+        setOpenPart(hit.part);
+        setOpenArt(art.toUpperCase());
+      }
+    } else if (sched) {
+      setTab("sched");
+      setOpenSched(parseInt(sched, 10) || null);
+    } else if (part) {
+      const p = partKey(part);
+      if (p) {
+        setTab("bhag");
+        setOpenPart(p.part);
+      }
+    }
+    if (params.get("tab") === "pre") setTab("pre");
+  }, [params]);
+
+  // पूर्ण-पाठ खोज (सभी भागों में) — खोज चालू होने पर सूची-दृश्य
+  const searchMode = q.trim().length > 0;
+  const searchHits = useMemo(() => {
+    const ts = tokens(q);
+    if (!ts.length) return [];
+    const out: { part: string; hi: string; art: Article }[] = [];
+    for (const p of PARTS) {
+      for (const a of p.articles) {
+        const hay = `${a.no} ${a.title} ${a.text}`.toLowerCase();
+        if (ts.every((t) => hay.includes(t))) out.push({ part: p.part, hi: p.hi, art: a });
+        if (out.length > 120) break;
+      }
+    }
+    return out;
+  }, [q]);
+
+  const shownPart = PARTS.find((p) => p.part === openPart);
+  const shownSched = SCHEDS.find((s) => s.n === openSched);
+
+  return (
+    <>
+      <PageHead
+        icon="book"
+        title="संविधान ग्रंथ — पूरा मूल पाठ"
+        sub="प्रस्तावना · 22 भाग · 460 अनुच्छेद · 12 अनुसूची — आधिकारिक ई-बुक पाठ, पूर्ण-पाट खोज सहित"
+      />
+
+      <div className="wrap py-8">
+        {/* टैब + खोज */}
+        <div className="card p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center sticky top-[4.2rem] z-20 backdrop-blur !bg-[var(--surface)]">
+          <div className="flex gap-1.5">
+            {TABS.map((t) => (
+              <button key={t.key} onClick={() => { setTab(t.key as any); setQ(""); }} className={`chip ${tab === t.key ? "chip-on" : ""}`}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {tab === "bhag" && (
+            <div className="relative flex-1">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+                <Ico n="search" s={16} />
+              </span>
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="मूल पाठ में खोजें — समान नागरिकता, राज्य के नीति…"
+                className="input !pl-10"
+                aria-label="संविधान पाठ में खोजें"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* प्रस्तावना */}
+        {tab === "pre" && (
+          <div className="card p-6 md:p-10 mt-5 text-center">
+            <div className="mx-auto w-14 h-1 rounded-full bg-[var(--accent)] mb-5" />
+            <h2 className="text-lg font-extrabold tracking-[0.3em] text-[var(--muted)] mb-6">PREAMBLE · प्रस्तावना</h2>
+            <p className="max-w-2xl mx-auto text-[1.05rem] leading-[2] whitespace-pre-line text-justify md:text-center">
+              {PREAMBLE.replace(/^THE CONSTITUTION OF INDIA\s*/i, "")}
+            </p>
+            <p className="mt-6 text-xs text-muted">— अनुच्छेद-पाठ: भारत सरकार विधि मंत्रालय की आधिकारिक ई-बुक (नवीनतम संशोधन-संस्करण) —</p>
+          </div>
+        )}
+
+        {/* अनुसूचियाँ */}
+        {tab === "sched" && (
+          <div className="mt-5 space-y-3">
+            {SCHEDS.map((s) => {
+              const open = openSched === s.n;
+              return (
+                <div key={s.n} className="card overflow-hidden">
+                  <button
+                    onClick={() => setOpenSched(open ? null : s.n)}
+                    className="w-full flex items-center gap-3 px-5 py-4 text-left"
+                  >
+                    <span className="law shrink-0">{s.n}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-bold">{s.hi || s.titleEn}</span>
+                      <span className="block text-xs text-muted">{s.titleEn}</span>
+                    </span>
+                    <Ico n="arrowRight" s={15} className={`transition-transform ${open ? "rotate-90" : ""}`} />
+                  </button>
+                  {open && (
+                    <div className="border-t border-[var(--line)] px-5 py-4 text-[0.92rem] leading-[1.9] text-justify">
+                      {s.text}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* भाग/अनुच्छेद */}
+        {tab === "bhag" && !searchMode && (
+          <>
+            <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {PARTS.map((p) => (
+                <button
+                  key={p.label}
+                  onClick={() => { setOpenPart(openPart === p.part ? null : p.part); setOpenArt(null); }}
+                  className={`card p-3.5 text-left transition ${openPart === p.part ? "border-[var(--accent)]" : "hover:border-[var(--accent)]"}`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="law law-old shrink-0">{p.part}</span>
+                    <span className="font-bold text-[0.9rem] leading-snug min-w-0">{p.hi || p.label}</span>
+                  </div>
+                  <div className="mt-1 text-[0.7rem] text-muted">{p.articles.length} अनुच्छेद</div>
+                </button>
+              ))}
+            </div>
+
+            {shownPart && (
+              <div className="mt-6">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h2 className="text-lg font-extrabold">भाग {shownPart.part} — {shownPart.hi || shownPart.label}</h2>
+                  <Link href="/adhikar" className="chip !text-[0.7rem]">मौलिक अधिकार हिंदी व्याख्या →</Link>
+                </div>
+                <div className="mt-3 space-y-2.5">
+                  {shownPart.articles.length === 0 && (
+                    <Empty text="इस भाग के अनुच्छेद निरस्त हो चुके हैं (संविधान-पाठ में केवल टिप्पणी उपलब्ध)।" />
+                  )}
+                  {shownPart.articles.map((a) => {
+                    const open = openArt === a.no;
+                    const isFR = parseInt(a.no, 10) >= 12 && parseInt(a.no, 10) <= 35;
+                    return (
+                      <div key={a.no} className="card overflow-hidden" id={`art-${a.no}`}>
+                        <button
+                          onClick={() => setOpenArt(open ? null : a.no)}
+                          className="w-full flex items-start gap-3 px-4 py-3 text-left"
+                        >
+                          <span className="law law-new shrink-0 mt-0.5">{a.no}</span>
+                          <span className="flex-1 min-w-0">
+                            <span className="block font-semibold text-[0.92rem] leading-snug">{a.title}</span>
+                          </span>
+                          <Ico n="arrowRight" s={14} className={`transition-transform ${open ? "rotate-90" : ""}`} />
+                        </button>
+                        {open && (
+                          <div className="border-t border-[var(--line)] px-5 py-4 text-[0.93rem] leading-[1.95] text-justify bg-[var(--surface-2)]">
+                            {a.text}
+                            {isFR && (
+                              <div className="mt-3">
+                                <Link href={`/adhikar?q=${encodeURIComponent("अनुच्छेद " + a.no)}`} className="text-[0.75rem] font-bold text-[var(--accent)] hover:underline">
+                                  हिंदी व्याख्या एवं सार → (नागरिक अधिकार पृष्ठ)
+                                </Link>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* खोज-परिणाम */}
+        {tab === "bhag" && searchMode && (
+          <div className="mt-5">
+            <p className="text-xs text-muted mb-3">{searchHits.length} परिणाम — "{q}"</p>
+            {searchHits.length === 0 && <Empty text="पूरे संविधान में कोई मेल नहीं मिला — दूसरे शब्द आज़माएँ।" />}
+            <div className="space-y-2.5">
+              {searchHits.map((h, i) => (
+                <Link key={i} href={`/granth?art=${h.art.no}`} className="card px-4 py-3 block hover:border-[var(--accent)]">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="law law-new">{h.art.no}</span>
+                    <span className="law law-old">भाग {h.part}</span>
+                    <span className="text-[0.88rem] font-semibold">{h.art.title}</span>
+                  </div>
+                  <p className="mt-1 text-[0.8rem] text-muted leading-relaxed line-clamp-2">{h.art.text.slice(0, 200)}…</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <p className="mt-8 text-[0.7rem] leading-relaxed text-muted">
+          📜 पाठ-स्रोत: भारत सरकार, विधि मंत्रालय (विधायिका विभाग) की आधिकारिक ई-बुक — "The Constitution of India (as modified up to date)"।
+          खुला संग्रह: ishaan2350/Constitution_of_India। विधिक उद्धरण हेतु सदैव legislative.gov.in का प्रमाणित ग्रंथ देखें।
+        </p>
+      </div>
+    </>
+  );
+}
+
+export default function GranthClient() {
+  return (
+    <Suspense fallback={<div className="wrap py-10 text-sm text-muted">लोड हो रहा है…</div>}>
+      <GranthInner />
+    </Suspense>
+  );
+}

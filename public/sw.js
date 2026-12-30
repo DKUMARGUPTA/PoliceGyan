@@ -4,6 +4,7 @@ const CORE = [
   "/",
   "/prashn",
   "/dhara",
+  "/granth",
   "/shabdkosh",
   "/praroop",
   "/quiz",

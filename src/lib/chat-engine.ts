@@ -8,6 +8,35 @@ import { GLOSSARY } from "@/data/glossary";
 import { HELPLINES } from "@/data/helplines";
 import { AMENDMENTS } from "@/data/samvidhan";
 import { ARTICLE_TEXTS } from "@/data/articles";
+import GI from "@/data/granth-index.json";
+const GARTS = GI.a as { no: string; part: string; t: string; g: string; hi: string }[];
+const GSCHED = GI.sched as { n: number; hi: string; tEn: string; g: string }[];
+const GPREAMBLE = GI.pre as string;
+const GPARTS = () => {
+  // भाग-सूची (GARTS से समूहित)
+  const map = new Map<string, { part: string; hi: string; nos: string[] }>();
+  for (const a of GARTS) {
+    const e = map.get(a.part) || { part: a.part, hi: a.hi, nos: [] };
+    e.nos.push(a.no);
+    map.set(a.part, e);
+  }
+  return map;
+};
+function partKeyFn(input: string) {
+  const s = input.trim().toUpperCase();
+  const ROM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII",
+    "XIII", "XIV", "XIVA", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII"];
+  let romans: string[] = [];
+  if (/^\d+$/.test(s)) {
+    const i = parseInt(s, 10);
+    romans = i === 4 ? ["IV", "IVA"] : i === 9 ? ["IX", "IXA", "IXB"] : i === 14 ? ["XIV", "XIVA"] : [ROM[i - 1]];
+  } else if (/^[IVX]+[AB]?$/.test(s)) {
+    romans = [s];
+  }
+  const m = GPARTS();
+  for (const r of romans) if (m.has(r)) return m.get(r);
+  return undefined;
+}
 import { tokens } from "./search";
 
 export interface ChatSource {
@@ -104,6 +133,35 @@ export function ask(query: string): ChatReply {
   if (/(तुम कौन|who are you|कौन हो)/i.test(q))
     return { reply: `मैं PoliceGyan का **ऑफ़लाइन ज्ञान-सहायक** हूँ — यह वेबसाइट स्वयं में पूरा ज्ञानकोश रखती है, इसलिए बिना इंटरनेट भी आपके प्रश्नों के उत्तर दे सकता हूँ।\n\n(यह AI-चैट नहीं — ज्ञानकोश की खोज-प्रणाली हूँ। विधिक सलाह नहीं देता।)`, sources: [], suggestions: DEFAULT_SUGGESTIONS };
 
+  /* संविधान — भाग / अनुसूची / प्रस्तावना (v3-granth) */
+  if (/प्रस्तावना|preamble/i.test(q))
+    return {
+      reply: `📜 **प्रस्तावना (Preamble) — मूल पाठ**\n\n${GPREAMBLE}`,
+      sources: [{ label: "प्रस्तावना — संविधान पाठ", href: "/granth?tab=pre" }],
+      suggestions: ["अनुच्छेद 21", "भाग III में क्या है", "42वाँ संशोधन"],
+    };
+  const sm = tl.match(/(?:अनुसूची|schedule)\s*[:\-]?\s*(\d{1,2})/i);
+  if (sm) {
+    const sc = GSCHED.find((x) => x.n === +sm[1]);
+    if (sc)
+      return {
+        reply: `**संविधान — ${sc.n}वीं अनुसूची** — ${sc.hi}\n\n*(${sc.tEn})*\n\n${sc.g}…\n\nपूरा पाठ 'संविधान पाठ' पृष्ठ पर खुलेगा।`,
+        sources: [{ label: `${sc.n}वीं अनुसूची — संविधान पाठ`, href: `/granth?sched=${sc.n}` }],
+        suggestions: ["अनुसूची 7", "अनुसूची 8", "अनुसूची 11"],
+      };
+  }
+  const pm = tl.match(/(?:भाग|part)\s*[:\-]?\s*(\d{1,2})(?:\s*[abAB])?\b/) ||
+    tl.match(/(?:भाग|part)\s*[:\-]?\s*(i{1,3}|iv|x{0,1}i{0,3}v?|xi{0,3}v?|x{1,3}i{0,3})\b/i);
+  if (pm) {
+    const p = partKeyFn(pm[1]);
+    if (p)
+      return {
+        reply: `**संविधान — भाग ${p.part}** (${p.hi})\n\nइस भाग में ${p.nos.length} अनुच्छेद हैं${p.nos.length ? ` — जैसे अनुच्छेद ${p.nos.slice(0, 4).join(", ")}` : "।"}\n\nपूरा मूल पाठ 'संविधान पाठ' पृष्ठ पर खुलेगा।`,
+        sources: [{ label: `भाग ${p.part} — संविधान पाठ`, href: `/granth?part=${p.part}` }],
+        suggestions: ["भाग III में क्या है", "भाग IV में क्या है", "अनुसूची 7"],
+      };
+  }
+
   /* IPC → नया कानून रूपांतरण */
   if (/ipc|पुरान|puran|old law|crpc|evidence|नई धारा|नया रूप|अब क्या|अब किस|बदल(े| गया)?/i.test(q)) {
     const m = tl.match(/(\d{1,3}[a-hA-H]?)(\s*\(\s*\d{1,2}\s*\))?/);
@@ -137,7 +195,7 @@ export function ask(query: string): ChatReply {
   }
 
   /* अनुच्छेद (मौलिक अधिकार) — मूल पाठ */
-  const art = tl.match(/(?:अनुच्छेद|article)\s*[:\-]?\s*(\d{1,2}a?)/) || tl.match(/(\d{1,2}a?)\s*(?:वाँ|वा|वें)?\s*अनुच्छेद/);
+  const art = tl.match(/(?:अनुच्छेद|article)\s*[:\-]?\s*(\d{1,3}[a-hA-H]{0,2})/) || tl.match(/(\d{1,3}[a-hA-H]{0,2})\s*(?:वाँ|वा|वें)?\s*अनुच्छेद/);
   if (art) {
     const hit = ARTICLE_TEXTS.find((a) => a.no.toLowerCase() === art[1].toLowerCase());
     if (hit)
@@ -145,6 +203,13 @@ export function ask(query: string): ChatReply {
         reply: `**संविधान — अनुच्छेद ${hit.no} (${hit.title})**\n\n${hit.hi}\n\n---\n\n📜 **मूल पाठ (आधिकारिक):**\n\n"${hit.text}"`,
         sources: [{ label: `अनुच्छेद ${hit.no} — अधिकार पृष्ठ`, href: "/adhikar#constitution" }],
         suggestions: ["अनुच्छेद 21", "अनुच्छेद 32", "42वाँ संशोधन"],
+      };
+    const g = GARTS.find((a) => a.no.toLowerCase() === art[1].toLowerCase());
+    if (g)
+      return {
+        reply: `**संविधान — अनुच्छेद ${g.no}** (भाग ${g.part} — ${g.hi})\n\n*${g.t}*\n\n${g.g}…\n\nपूरा मूल पाठ 'संविधान पाठ' पृष्ठ पर खुलेगा।`,
+        sources: [{ label: `अनुच्छेद ${g.no} — संविधान पाठ`, href: `/granth?art=${g.no}` }],
+        suggestions: ["भाग IV में क्या है", "अनुसूची 7", "प्रस्तावना पढ़ें"],
       };
   }
 
