@@ -13,6 +13,7 @@ function DharaInner() {
   const [q, setQ] = useState("");
   const [law, setLaw] = useState<"सभी" | Law>("सभी");
   const [convertMode, setConvertMode] = useState(false);
+  const [copied, setCopied] = useState("");
   const [convInput, setConvInput] = useState("");
 
   useEffect(() => {
@@ -153,9 +154,23 @@ function DharaInner() {
             )}
             <div className="mt-2.5 flex items-center justify-between">
               <span className="text-[0.68rem] text-muted">{s.cat}</span>
-              <Link href={`/sahayak?q=${encodeURIComponent(`${s.law} धारा ${s.sec}`)}`} className="text-[0.7rem] font-bold text-[var(--accent)] inline-flex items-center gap-1 hover:underline">
-                <Ico n="chat" s={12} /> चैट में पूछें
-              </Link>
+              <span className="flex items-center gap-3">
+                <button
+                  onClick={() => {
+                    const txt = `${s.law} ${s.sec} — ${s.title}\n${s.gist}${s.punishment ? `\nदंड: ${s.punishment}` : ""}${s.old ? `\n(${s.old})` : ""}`;
+                    navigator.clipboard?.writeText(txt);
+                    setCopied(`${s.law}-${s.sec}`);
+                    setTimeout(() => setCopied(""), 1400);
+                  }}
+                  className="text-[0.7rem] font-bold text-muted inline-flex items-center gap-1 hover:text-[var(--accent)]"
+                  aria-label="धारा कॉपी करें"
+                >
+                  <Ico n="copy" s={12} /> {copied === `${s.law}-${s.sec}` ? "कॉपी ✓" : "कॉपी"}
+                </button>
+                <Link href={`/sahayak?q=${encodeURIComponent(`${s.law} धारा ${s.sec}`)}`} className="text-[0.7rem] font-bold text-[var(--accent)] inline-flex items-center gap-1 hover:underline">
+                  <Ico n="chat" s={12} /> चैट में पूछें
+                </Link>
+              </span>
             </div>
           </article>
         ))}

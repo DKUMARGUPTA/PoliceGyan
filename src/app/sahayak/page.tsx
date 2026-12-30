@@ -24,6 +24,33 @@ export const metadata: Metadata = {
   },
 };
 
+const FAQ_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    {
+      "@type": "Question",
+      name: "IPC 302 अब कौन-सी धारा है?",
+      acceptedAnswer: { "@type": "Answer", text: "IPC 302 (हत्या का दंड) अब BNS 103(1) है — Bharatiya Nyaya Sanhita, 2023।" },
+    },
+    {
+      "@type": "Question",
+      name: "CrPC 154 (FIR) का नया समकक्ष क्या है?",
+      acceptedAnswer: { "@type": "Answer", text: "CrPC 154 अब BNSS 173 है — Zero FIR और e-FIR के प्रावधान सहित।" },
+    },
+    {
+      "@type": "Question",
+      name: "क्या यह सहायक बिना इंटरनेट काम करता है?",
+      acceptedAnswer: { "@type": "Answer", text: "हाँ — पूरा ज्ञानकोश वेबसाइट के साथ बंडल है, इंटरनेट के बिना भी उत्तर देता है; कोई डेटा बाहर नहीं जाता।" },
+    },
+  ],
+};
+
 export default function Page() {
-  return <SahayakClient />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_LD) }} />
+      <SahayakClient />
+    </>
+  );
 }

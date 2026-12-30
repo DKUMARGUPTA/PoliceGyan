@@ -6,6 +6,8 @@ import Link from "next/link";
 import Ico from "@/components/Ico";
 import { PageHead, Empty } from "@/components/Blocks";
 import granth from "@/data/granth.json";
+import { HI_TITLES } from "@/data/granth-hi";
+import { useLang, UI_STRINGS } from "@/lib/lang";
 import { tokens } from "@/lib/search";
 
 interface Article {
@@ -31,9 +33,9 @@ const SCHEDS = granth.schedules as Sched[];
 const PREAMBLE = granth.preamble as string;
 
 const TABS = [
-  { key: "bhag", label: "भाग व अनुच्छेद", ico: "book" },
-  { key: "sched", label: "अनुसूचियाँ", ico: "fileText" },
-  { key: "pre", label: "प्रस्तावना", ico: "star" },
+  { key: "bhag", hi: "भाग व अनुच्छेद", en: "Parts & Articles", ico: "book" },
+  { key: "sched", hi: "अनुसूचियाँ", en: "Schedules", ico: "fileText" },
+  { key: "pre", hi: "प्रस्तावना", en: "Preamble", ico: "star" },
 ];
 
 /** रोमन ↔ संख्या (भाग I = 1 … XXII = 22) */
@@ -51,6 +53,8 @@ function partKey(input: string): Part | undefined {
 
 function GranthInner() {
   const params = useSearchParams();
+  const { lang, t } = useLang();
+  const U = UI_STRINGS[lang];
   const [tab, setTab] = useState<"bhag" | "sched" | "pre">("bhag");
   const [q, setQ] = useState("");
   const [openPart, setOpenPart] = useState<string | null>(null);
@@ -102,6 +106,20 @@ function GranthInner() {
 
   const shownPart = PARTS.find((p) => p.part === openPart);
   const shownSched = SCHEDS.find((s) => s.n === openSched);
+  const flatOrder = useMemo(() => PARTS.flatMap((p) => p.articles.map((a) => ({ part: p.part, a }))), []);
+  const flatIdx = useMemo(() => {
+    if (!openPart || !openArt) return -1;
+    return flatOrder.findIndex((x) => x.a.no === openArt);
+  }, [flatOrder, openPart, openArt]);
+
+  function copyArt(a: Article) {
+    navigator.clipboard?.writeText(`अनुच्छेद ${a.no} — ${a.title}\n\n${a.text}`);
+  }
+  function shareArt(a: Article) {
+    const title = `अनुच्छेद ${a.no} — ${a.title}`;
+    if (navigator.share) navigator.share({ title, url: `${location.origin}/granth?art=${a.no}` }).catch(() => {});
+    else navigator.clipboard?.writeText(`${title}\n${location.origin}/granth?art=${a.no}`);
+  }
 
   return (
     <>
@@ -117,7 +135,7 @@ function GranthInner() {
           <div className="flex gap-1.5">
             {TABS.map((t) => (
               <button key={t.key} onClick={() => { setTab(t.key as any); setQ(""); }} className={`chip ${tab === t.key ? "chip-on" : ""}`}>
-                {t.label}
+                {lang === "en" ? t.en : t.hi}
               </button>
             ))}
           </div>
@@ -129,7 +147,7 @@ function GranthInner() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="मूल पाठ में खोजें — समान नागरिकता, राज्य के नीति…"
+                placeholder={lang === "en" ? U.searchPh : "मूल पाठ में खोजें — समान नागरिकता, राज्य के नीति…"}
                 className="input !pl-10"
                 aria-label="संविधान पाठ में खोजें"
               />
@@ -204,7 +222,7 @@ function GranthInner() {
                 onClick={() => { setOpenPart(null); setOpenArt(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                 className="chip !text-[0.75rem] font-bold"
               >
-                ← सभी भाग
+                {U.backAll}
               </button>
               <h2 className="text-lg font-extrabold">भाग {shownPart.part} — {shownPart.hi || shownPart.label}</h2>
               <span className="text-xs text-muted">{shownPart.articles.length} अनुच्छेद</span>
@@ -226,19 +244,49 @@ function GranthInner() {
                           <span className="law law-new shrink-0 mt-0.5">{a.no}</span>
                           <span className="flex-1 min-w-0">
                             <span className="block font-semibold text-[0.92rem] leading-snug">{a.title}</span>
+                            {HI_TITLES[a.no] && (
+                              <span className="block text-[0.75rem] text-[var(--accent)] leading-snug mt-0.5">{HI_TITLES[a.no]}</span>
+                            )}
                           </span>
                           <Ico n="arrowRight" s={14} className={`transition-transform ${open ? "rotate-90" : ""}`} />
                         </button>
                         {open && (
                           <div className="border-t border-[var(--line)] px-5 py-4 text-[0.93rem] leading-[1.95] text-justify bg-[var(--surface-2)]">
-                            {a.text}
-                            {isFR && (
-                              <div className="mt-3">
-                                <Link href={`/adhikar?q=${encodeURIComponent("अनुच्छेद " + a.no)}`} className="text-[0.75rem] font-bold text-[var(--accent)] hover:underline">
-                                  हिंदी व्याख्या एवं सार → (नागरिक अधिकार पृष्ठ)
-                                </Link>
-                              </div>
+                            {HI_TITLES[a.no] && (
+                              <p className="mb-2.5 text-[0.85rem] font-semibold text-[var(--accent)]">
+                                हिंदी शीर्षक: {HI_TITLES[a.no]}
+                              </p>
                             )}
+                            {a.text}
+                            <div className="mt-4 flex flex-wrap items-center gap-2">
+                              <button onClick={() => copyArt(a)} className="chip !text-[0.68rem]">
+                                <Ico n="copy" s={12} /> {U.copy}
+                              </button>
+                              <button onClick={() => shareArt(a)} className="chip !text-[0.68rem]">
+                                <Ico n="external" s={12} /> {lang === "en" ? U.share : U.share}
+                              </button>
+                              {flatIdx > 0 && (
+                                <button
+                                  onClick={() => setOpenArt(flatOrder[flatIdx - 1].a.no)}
+                                  className="chip !text-[0.68rem]"
+                                >
+                                  ← {flatOrder[flatIdx - 1].a.no}
+                                </button>
+                              )}
+                              {flatIdx >= 0 && flatIdx < flatOrder.length - 1 && (
+                                <button
+                                  onClick={() => setOpenArt(flatOrder[flatIdx + 1].a.no)}
+                                  className="chip !text-[0.68rem]"
+                                >
+                                  {flatOrder[flatIdx + 1].a.no} →
+                                </button>
+                              )}
+                              {isFR && (
+                                <Link href={`/adhikar?q=${encodeURIComponent("अनुच्छेद " + a.no)}`} className="text-[0.72rem] font-bold text-[var(--accent)] hover:underline ml-auto">
+                                  हिंदी व्याख्या → (नागरिक अधिकार पृष्ठ)
+                                </Link>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>

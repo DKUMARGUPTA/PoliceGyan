@@ -5,6 +5,7 @@
 import { QUESTIONS } from "@/data/questions";
 import { SECTIONS, IPC_TO_NEW } from "@/data/sections";
 import { GLOSSARY } from "@/data/glossary";
+import { HI_TITLES } from "@/data/granth-hi";
 import { HELPLINES } from "@/data/helplines";
 import { AMENDMENTS } from "@/data/samvidhan";
 import { ARTICLE_TEXTS } from "@/data/articles";
@@ -207,7 +208,7 @@ export function ask(query: string): ChatReply {
     const g = GARTS.find((a) => a.no.toLowerCase() === art[1].toLowerCase());
     if (g)
       return {
-        reply: `**संविधान — अनुच्छेद ${g.no}** (भाग ${g.part} — ${g.hi})\n\n*${g.t}*\n\n${g.g}…\n\nपूरा मूल पाठ 'संविधान पाठ' पृष्ठ पर खुलेगा।`,
+        reply: `**संविधान — अनुच्छेद ${g.no}**${HI_TITLES[g.no] ? ` (${HI_TITLES[g.no]})` : ""} (भाग ${g.part} — ${g.hi})\n\n*${g.t}*\n\n${g.g}…\n\nपूरा मूल पाठ 'संविधान पाठ' पृष्ठ पर खुलेगा।`,
         sources: [{ label: `अनुच्छेद ${g.no} — संविधान पाठ`, href: `/granth?art=${g.no}` }],
         suggestions: ["भाग IV में क्या है", "अनुसूची 7", "प्रस्तावना पढ़ें"],
       };

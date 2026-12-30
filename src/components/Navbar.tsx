@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
+import { useLang, NAV_LABELS } from "@/lib/lang";
 
 export const NAV_LINKS = [
   { href: "/", label: "होम", icon: "home" },
@@ -44,9 +45,26 @@ function ThemeToggle() {
   );
 }
 
+function LangToggle() {
+  const { lang, setLang } = useLang();
+  return (
+    <button
+      onClick={() => setLang(lang === "hi" ? "en" : "hi")}
+      aria-label={lang === "hi" ? "Switch to English" : "हिंदी में बदलें"}
+      title={lang === "hi" ? "Switch to English" : "हिंदी में बदलें"}
+      className="h-9 min-w-9 px-2 grid place-items-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors text-[0.72rem] font-extrabold tracking-wide"
+    >
+      {lang === "hi" ? "EN" : "अ"}
+    </button>
+  );
+}
+
+const EN_LABEL: Record<string, string> = Object.fromEntries(NAV_LABELS.en.map((l) => [l.href, l.label]));
+
 export default function Navbar() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const { lang } = useLang();
   useEffect(() => setOpen(false), [path]);
 
   return (
@@ -87,7 +105,7 @@ export default function Navbar() {
               const on = l.href === "/" ? path === "/" : path.startsWith(l.href);
               return (
                 <Link key={l.href} href={l.href} className={`nav-link ${on ? "nav-link-on" : ""}`}>
-                  {l.label}
+                  {lang === "en" ? (EN_LABEL[l.href] ?? l.label) : l.label}
                 </Link>
               );
             })}
@@ -101,6 +119,7 @@ export default function Navbar() {
             >
               <Ico n="phone" s={15} /> 112
             </a>
+            <LangToggle />
             <ThemeToggle />
             <button
               onClick={() => setOpen(!open)}
@@ -124,7 +143,7 @@ export default function Navbar() {
                     href={l.href}
                     className={`nav-link !w-full ${on ? "nav-link-on" : ""}`}
                   >
-                    <Ico n={l.icon} s={15} /> {l.label}
+                    <Ico n={l.icon} s={15} /> {lang === "en" ? (EN_LABEL[l.href] ?? l.label) : l.label}
                   </Link>
                 );
               })}
