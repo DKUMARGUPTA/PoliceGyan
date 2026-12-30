@@ -1,159 +1,130 @@
 "use client";
 
-import React, { useState } from "react";
-import Ico from "./Ico";
+import type { Block } from "@/lib/chat-engine";
 
-/** पृष्ठ-शीर्ष — सभी आंतरिक पृष्ठों का आदर्श शीर्ष */
-export function PageHead({
-  icon,
-  title,
-  sub,
-  children,
-}: {
-  icon: string;
-  title: string;
-  sub: string;
-  children?: React.ReactNode;
-}) {
+/** सामग्री-ब्लॉक रेंडरर — प्रश्नोत्तर, प्रारूप दोनों में प्रयुक्त */
+export default function Blocks({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="hero-inner border-b border-[var(--line)] bg-gradient-to-b from-[var(--surface-2)] to-transparent">
-      <div className="wrap py-9 md:py-12">
-        <div className="flex items-start gap-4">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#3290bf] to-[#1c5a7d] text-white shadow-lg shadow-[#3290bf]/25">
-            <Ico n={icon} s={26} strokeWidth={1.8} />
-          </span>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">{title}</h1>
-            <p className="mt-1 text-sm md:text-[0.95rem] text-muted max-w-3xl leading-relaxed">{sub}</p>
-          </div>
-        </div>
-        {children && <div className="mt-5">{children}</div>}
-      </div>
+    <div className="space-y-3">
+      {blocks.map((b, i) => {
+        switch (b.t) {
+          case "h":
+            return (
+              <h4 key={i} className="!mt-5 border-l-4 border-brand-icon pl-3 text-[15px] font-bold text-brand">
+                {b.x}
+              </h4>
+            );
+          case "p":
+            return (
+              <p key={i} className="rich-text text-[14.5px] leading-[1.85] text-brand-ink text-justify"
+                 dangerouslySetInnerHTML={{ __html: b.x }} />
+            );
+          case "ul":
+            return (
+              <ul key={i} className="space-y-1.5">
+                {(b.x as string[]).map((it, j) => (
+                  <li key={j} className="flex gap-2.5 text-[14px] leading-[1.7] text-brand-ink">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-sm bg-brand-icon" />
+                    <span className="rich-text" dangerouslySetInnerHTML={{ __html: it }} />
+                  </li>
+                ))}
+              </ul>
+            );
+          case "ol":
+            return (
+              <ol key={i} className="list-decimal space-y-1.5 pl-6 text-[14px] leading-[1.7] text-brand-ink marker:font-bold marker:text-brand-accent">
+                {(b.x as string[]).map((it, j) => (
+                  <li key={j} className="rich-text" dangerouslySetInnerHTML={{ __html: it }} />
+                ))}
+              </ol>
+            );
+          case "steps":
+            return (
+              <div key={i} className="space-y-2.5">
+                {(b.x as { no: string; x: string }[]).map((s, j) => (
+                  <div key={j} className="flex gap-3 items-start">
+                    <span className="shrink-0 rounded-md border border-brand-accent/40 bg-brand-accent/10 px-2 py-1 text-[11px] font-extrabold text-brand-accent min-w-[44px] text-center">
+                      {s.no}
+                    </span>
+                    <span className="rich-text text-[14px] leading-[1.7] text-brand-ink pt-0.5" dangerouslySetInnerHTML={{ __html: s.x }} />
+                  </div>
+                ))}
+              </div>
+            );
+          case "note":
+            return (
+              <div key={i} className="rounded-r-lg border-l-4 border-brand-accent bg-brand-card px-4 py-3 text-[13.5px] leading-[1.75] text-brand-ink rich-text"
+                   dangerouslySetInnerHTML={{ __html: b.x }} />
+            );
+          case "result":
+            return (
+              <div key={i} className="rounded-lg border border-brand-line bg-brand-icon/10 px-4 py-3 text-[14px] leading-[1.75] text-brand-ink rich-text"
+                   dangerouslySetInnerHTML={{ __html: b.x }} />
+            );
+          case "table":
+            return <MiniTable key={i} head={b.head || []} rows={b.x as string[][]} />;
+          case "format":
+            return (
+              <div key={i} className="overflow-hidden rounded-xl border-[1.5px] border-brand-mid bg-white">
+                <div className="flex items-center justify-between bg-brand-mid px-4 py-2.5 text-white">
+                  <span className="text-[12.5px] font-bold tracking-wide">{b.head}</span>
+                  {b.tag && (
+                    <span className="rounded-full border border-white/40 px-2.5 py-0.5 text-[10.5px] font-semibold text-white/85">
+                      {b.tag}
+                    </span>
+                  )}
+                </div>
+                <div className="px-5 py-4">
+                  <FormatBody html={b.x} />
+                </div>
+              </div>
+            );
+          default:
+            return null;
+        }
+      })}
     </div>
   );
 }
 
-/** आँकड़ा-पट्टी */
-export function Stat({ k, v, icon, hint }: { k: string; v: string; icon?: string; hint?: string }) {
+function MiniTable({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
-    <div className="card card-lift p-4 flex items-center gap-3">
-      {icon && (
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-          <Ico n={icon} s={20} />
-        </span>
-      )}
-      <div className="min-w-0">
-        <p className="text-xl font-extrabold leading-none">
-          {v}
-          {hint && <span className="text-xs font-medium text-muted"> {hint}</span>}
-        </p>
-        <p className="text-xs text-muted mt-1">{k}</p>
-      </div>
+    <div className="overflow-x-auto rounded-lg border border-brand-line">
+      <table className="w-full border-collapse text-[13px]">
+        {head.length > 0 && (
+          <thead>
+            <tr>
+              {head.map((h, j) => (
+                <th key={j} className="bg-brand px-3 py-2 text-left font-bold text-white">{h}</th>
+              ))}
+            </tr>
+          </thead>
+        )}
+        <tbody>
+          {rows.map((r, j) => (
+            <tr key={j} className={j % 2 === 0 ? "bg-brand-stripe" : "bg-white"}>
+              {r.map((c, k) => (
+                <td key={k} className="border-t border-brand-line px-3 py-2 align-top leading-[1.6] rich-text"
+                    dangerouslySetInnerHTML={{ __html: c }} />
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-/** सूचना-पट्टी */
-export function Alert({
-  tone = "info",
-  title,
-  children,
-}: {
-  tone?: "info" | "warn" | "danger" | "ok";
-  title?: string;
-  children: React.ReactNode;
-}) {
-  const map = {
-    info: ["var(--accent-soft)", "var(--accent)", "info"],
-    warn: ["var(--warn-soft)", "var(--warn)", "alert"],
-    danger: ["var(--danger-soft)", "var(--danger)", "alert"],
-    ok: ["var(--ok-soft)", "var(--ok)", "checkCircle"],
-  } as const;
-  const [bg, fg, ic] = map[tone];
+/** प्रारूप-बॉक्स के अंदर की HTML (f-center, f-blank आदि क्लास) */
+export function FormatBody({ html }: { html: string }) {
+  const styled = html
+    .replace(/class="f-center"/g, 'class="text-center font-extrabold text-brand"')
+    .replace(/class="f-right"/g, 'class="text-right"')
+    .replace(/class="f-blank"/g, 'class="text-brand-muted"');
   return (
-    <div className="rounded-xl p-3.5 pr-4 flex gap-2.5 text-[0.86rem] leading-relaxed" style={{ background: bg }}>
-      <span className="shrink-0 mt-0.5" style={{ color: fg }}>
-        <Ico n={ic} s={18} />
-      </span>
-      <div className="min-w-0">
-        {title && <p className="font-bold" style={{ color: fg }}>{title}</p>}
-        <div style={{ color: "var(--ink)" }}>{children}</div>
-      </div>
-    </div>
-  );
-}
-
-/** कानून टैग */
-export function LawTag({ law, old = false }: { law: string; old?: boolean }) {
-  return <span className={`law ${old ? "law-old" : `law-${law}`}`}>{law}</span>;
-}
-
-/** स्रोत-चिप */
-export function SrcChip({ href, label }: { href: string; label: string }) {
-  return (
-    <Linkish href={href} className="chip !text-[0.72rem] !py-1 !px-2.5" external>
-      <Ico n="external" s={11} /> {label}
-    </Linkish>
-  );
-}
-
-import Link from "next/link";
-export function Linkish({
-  href,
-  children,
-  className = "",
-  external = false,
-}: {
-  href: string;
-  children: React.ReactNode;
-  className?: string;
-  external?: boolean;
-}) {
-  if (external)
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
-        {children}
-      </a>
-    );
-  return (
-    <Link href={href} className={className}>
-      {children}
-    </Link>
-  );
-}
-
-/** कॉपी बटन वाला कोड/उद्धर ब्लॉक */
-export function CopyBox({ text, label }: { text: string; label?: string }) {
-  const [done, setDone] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setDone(true);
-      setTimeout(() => setDone(false), 1600);
-    } catch {}
-  };
-  return (
-    <div className="flex items-start justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3">
-      <p className="text-[0.84rem] leading-relaxed whitespace-pre-wrap flex-1">{text}</p>
-      <button
-        onClick={copy}
-        aria-label="कॉपी करें"
-        className="shrink-0 grid h-8 w-8 place-items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors"
-      >
-        <Ico n={done ? "check" : "copy"} s={14} />
-      </button>
-    </div>
-  );
-}
-
-/** रिक्त-स्थिति */
-export function Empty({ text }: { text: string }) {
-  return (
-    <div className="card p-10 text-center text-muted">
-      <span className="inline-grid h-12 w-12 place-items-center rounded-full bg-[var(--surface-2)] mb-3">
-        <Ico n="search" s={22} />
-      </span>
-      <p className="text-sm font-medium">{text}</p>
-    </div>
+    <div
+      className="format-body text-[13.5px] leading-[1.9] text-brand-ink [&>p]:mb-1.5 rich-text"
+      dangerouslySetInnerHTML={{ __html: styled }}
+    />
   );
 }

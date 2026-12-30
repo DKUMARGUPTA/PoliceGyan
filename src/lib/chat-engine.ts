@@ -1,286 +1,394 @@
-/**
- * ऑफ़लाइन चैट इंजिन — कोई सर्वर/इंटरनेट नहीं।
- * पूरा ज्ञानकोश वेबसाइट के साथ बंडल रहता है।
- */
+// ── ऑफ़लाइन सहायक चैट इंजिन (v2 — सटीक धारा-पहचान) ────────────────────
+// बंडल किए गए ज्ञानकोश (प्रश्नोत्तर, धाराएँ, शब्दावली, प्रारूप) पर स्थानीय
+// खोज/मिलान करके उत्तर देता है — बिना इंटरनेट, 100% डिवाइस पर।
+//
+// v2 सुधार:
+// - धारा-नंबर पहचान अब अक्षर/ब्रैकेट सहित: 304A, 376D, 103(1), 173(3)
+// - पुराना→नया मैपिंग सत्यापित तालिका से (ecourts/PRS/crpc2bnss स्रोत)
+// - एक ही नंबर कई कानूनों में हो तो दोनों विकल्प दिखाना
+//
+// LLM API जोड़ना हो तो: ask() के fallback में API कॉल करके
+// ज्ञानकोश-संदर्भ (sources) prompt के साथ भेजें।
+
 import { QUESTIONS } from "@/data/questions";
-import { SECTIONS, IPC_TO_NEW } from "@/data/sections";
+import { SECTIONS, findByOld, LAW_LABEL, type SectionEntry } from "@/data/sections";
 import { GLOSSARY } from "@/data/glossary";
-import { HELPLINES } from "@/data/helplines";
-import { AMENDMENTS } from "@/data/samvidhan";
-import { ARTICLE_TEXTS } from "@/data/articles";
-import { tokens } from "./search";
 
-export interface ChatSource {
-  label: string;
+export interface Block {
+  t: string;
+  x?: any;
+  head?: any;
+  tag?: string;
+}
+
+export interface Question {
+  id: string;
+  part: string;
+  badge: string;
+  title: string;
+  en: string;
+  blocks: Block[];
+}
+
+export interface Source {
+  title: string;
   href: string;
-}
-export interface ChatReply {
-  reply: string;
-  sources: ChatSource[];
-  suggestions: string[];
+  kind: string;
 }
 
-/* ── समानार्थी विस्तार ── */
+export interface ChatReply {
+  text: string;
+  sources: Source[];
+  chips: string[];
+}
+
+const QS = QUESTIONS as unknown as Question[];
+
+// ── सामान्यीकरण एवं समानार्थी ────────────────────────────────────────
+const STOP = new Set([
+  "hai", "hain", "ho", "hu", "hun", "ka", "ki", "ke", "kya", "kaise", "kyu", "kyon",
+  "aur", "ya", "se", "ko", "me", "mein", "par", "to", "bhi", "na", "kaun", "kahan",
+  "the", "thi", "aap", "tum", "mai", "main", "karo", "kare", "batao", "bata",
+  "what", "is", "are", "of", "in", "for", "how", "why", "and", "or",
+  "a", "an", "please", "tell", "about", "explain", "samjhao", "likho",
+]);
+
 const SYNONYMS: Record<string, string[]> = {
-  fir: ["एफ़आईआर", "प्रथम सूचना", "report", "रिपोर्ट", "शिकायत दर्ज"],
-  zero: ["ज़ीरो", "zero"],
-  arrest: ["गिरफ़्तार", "गिरफ्तारी", "arrest", "पकड़"],
-  bail: ["ज़मानत", "जमानत", "bail", "रिहाई"],
-  murder: ["हत्या", "क़त्ल", "murder", "302", "103"],
-  rape: ["बलात्कार", "balatkar", "rape", "376", "64"],
-  theft: ["चोरी", "चोर", "theft", "379", "303"],
-  snatching: ["झटका", "snatching", "लूट", "304"],
-  fraud: ["ठगी", "धोखाधड़ी", "फ्रॉड", "420", "चूक", "cheating"],
-  cyber: ["साइबर", "ऑनलाइन", "cyber", "hack", "हैक", "upi", "1930"],
-  dowry: ["दहेज", "dowry", "498a", "80", "85"],
-  women: ["महिला", "औरत", "women", "1091"],
-  child: ["बच्चा", "बाल", "child", "pocso", "1098"],
-  nocops: ["पुलिस", "police", "thana", "थाना"],
-  helpline: ["नंबर", "हेल्पलाइन", "number", "मदद", "phone", "फोन"],
-  judgment: ["मुक़दमा", "केस", "case", "न्यायदंश", "निर्णय", "कोर्ट", "अदालत"],
-  quiz: ["क्विज़", "परीक्षा", "exam", "टेस्ट"],
-  panch: ["पंचनामा", "महाज़र", "पंच"],
-  remand: ["रिमांड", "हिरासत", "custody"],
-  tip: ["शिनाख्त", "पहचान", "परेड", "tip"],
-  forensic: ["फॉरेंसिक", "forensic", "fsl"],
-  dying: ["मरते", "मृत्युशय्या", "dying"],
+  girftari: ["गिरफ्तारी", "arrest", "girftar", "पकड़"],
+  fir: ["प्राथमिकी", "firstinformation", "एफआईआर", "report"],
+  dhara: ["section", "sction", "धारा"],
+  chor: ["चोरी", "theft", "chit"],
+  hatya: ["हत्या", "murder", "मर्डर"],
+  dacoity: ["डकैती", "लूट", "robbery"],
+  jaanch: ["जाँच", "जांच", "inquiry", "exam"],
+  anushandhan: ["अनुसंधान", "investigation", "jaanch"],
+  saksya: ["साक्ष्य", "evidence", "सबूत"],
+  gharnasthal: ["घटनास्थल", "scene", "crime"],
+  police: ["पुलिस"],
+  mahila: ["महिला", "woman", "women", "स्त्री"],
+  bail: ["जमानत", "ज़मानत"],
+  court: ["न्यायालय", "कोर्ट", "courts"],
+  mritu: ["मृत्यु", "मौत", "death"],
+  vaahan: ["वाहन", "vehicle", "कार", "गाड़ी"],
+  cyber: ["साइबर", "ऑनलाइन", "online"],
+  prayogshala: ["प्रयोगशाला", "fsl", "lab"],
+  ungli: ["उंगली", "fingerprint", "अंगुलांक"],
+  mukhbir: ["मुखबिर", "informant", "सूत्र"],
+  vidhi: ["कानून", "law", "act", "अधिनियम"],
 };
 
-function expand(q: string): string[] {
-  const t = tokens(q);
-  const out = new Set(t);
-  for (const w of t) {
-    for (const key of Object.keys(SYNONYMS)) {
-      const group = [key, ...SYNONYMS[key]];
-      if (group.some((g) => w.includes(g) || g.includes(w))) {
-        group.forEach((g) => out.add(g));
-      }
-    }
-  }
-  return Array.from(out);
+const norm = (s: string) =>
+  s.toLowerCase().replace(/[^\u0900-\u097Fa-z0-9]+/g, " ").trim();
+
+function tokenize(s: string): string[] {
+  return norm(s).split(" ").filter((w) => w.length >= 2 && !STOP.has(w));
 }
 
-/* ── धारा-संख्या पहचान ── */
-const SECTION_RE = /(ipc|bns|bnss|bsa|crpc|पुराना?)?\s*(?:धारा|section|dhaara|sec)?\s*[:\-]?\s*(\d{1,3})(?:\s*\((\d|[ivx]+)\))?/i;
-
-/* ── इरादे ── */
-function isGreeting(q: string) {
-  return /^(hi|hii|hello|hey|namaste|namaskar|नमस्ते|नमस्कार|हैलो|हेलो|ही|सलाम|good\s*(morning|evening|afternoon)|सुप्रभात)[\s!.]*$/i.test(q.trim());
-}
-function isHelp(q: string) {
-  return /(help|मदद|कैसे|how|क्या कर|guide|गाइड|kaise|का\s*उपयोग)/.test(q) && q.length < 60;
-}
-function isThanks(q: string) {
-  return /(thanks|thank you|धन्यवाद|शुक्रिया|थैंक)/i.test(q);
-}
-
-const HELP_TEXT = `मैं **PoliceGyan सहायक** हूँ — पूरी तरह ऑफ़लाइन (कोई इंटरनेट/सर्वर नहीं)। आप पूछ सकते हैं —
-
-- किसी **धारा** के बारे में — "धारा 302", "BNS 103", "IPC 420 अब क्या है?"
-- किसी **विषय** पर — "FIR कैसे दर्ज होती है", "ज़मानत के प्रकार", "साइबर ठगी में क्या करें"
-- **हेल्पलाइन नंबर** — "महिला हेल्पलाइन", "साइबर फ्रॉड नंबर"
-- किसी **शब्द** का अर्थ — "पंचनामा क्या है"
-
-नीचे सुझाव-चिप्स पर टैप करके भी पूछ सकते हैं।`;
-
-/* ── मुख्य प्रवेशिका ── */
-export function ask(query: string): ChatReply {
-  const q = query.trim();
-  const tl = q.toLowerCase();
-
-  if (!q) return { reply: HELP_TEXT, sources: [], suggestions: DEFAULT_SUGGESTIONS };
-  if (isGreeting(q))
-    return {
-      reply: `नमस्ते! 🙏 मैं PoliceGyan का ऑफ़लाइन सहायक हूँ।\n\nFIR, गिरफ़्तारी, ज़मानत, धाराएँ (BNS/BNSS/BSA), हेल्पलाइन — जो भी पूछना हो, लिखिए।`,
-      sources: [],
-      suggestions: DEFAULT_SUGGESTIONS,
-    };
-  if (isThanks(q))
-    return {
-      reply: "आपका स्वागत है! 🙏 और कुछ पूछना हो तो लिखिए — मैं यहीं हूँ।",
-      sources: [],
-      suggestions: DEFAULT_SUGGESTIONS,
-    };
-  if (/(तुम कौन|who are you|कौन हो)/i.test(q))
-    return { reply: `मैं PoliceGyan का **ऑफ़लाइन ज्ञान-सहायक** हूँ — यह वेबसाइट स्वयं में पूरा ज्ञानकोश रखती है, इसलिए बिना इंटरनेट भी आपके प्रश्नों के उत्तर दे सकता हूँ।\n\n(यह AI-चैट नहीं — ज्ञानकोश की खोज-प्रणाली हूँ। विधिक सलाह नहीं देता।)`, sources: [], suggestions: DEFAULT_SUGGESTIONS };
-
-  /* IPC → नया कानून रूपांतरण */
-  if (/ipc|पुरान|puran|old law|crpc|evidence|नई धारा|नया रूप|अब क्या|अब किस|बदल(े| गया)?/i.test(q)) {
-    const m = tl.match(/(\d{1,3})/);
-    if (m) {
-      const oldSec = m[1];
-      const lawHint = /crpc/i.test(q) ? "CrPC" : /evidence/i.test(q) ? "IEA" : "IPC";
-      const hit = SECTIONS.find((s) => s.old && s.old.startsWith(lawHint) && s.old.includes(` ${oldSec}`));
-      if (hit)
-        return {
-          reply: `**${hit.old}** का नया रूप — **${hit.law} धारा ${hit.sec}** (${hit.title})\n\n${hit.gist}${hit.punishment ? `\n\nदंड: ${hit.punishment}` : ""}`,
-          sources: [{ label: `${hit.law} ${hit.sec} — धाराएँ`, href: `/dhara?q=${encodeURIComponent(`${hit.law} ${hit.sec}`)}` }],
-          suggestions: ["IPC 302 की नई धारा", "IPC 420 अब क्या है", "IPC 376 नई धारा"],
-        };
-      // सीधे IPC_TO_NEW मैप से
-      const direct = IPC_TO_NEW[oldSec];
-      if (direct) {
-        const s = SECTIONS.find((x) => x.law === direct.law && x.sec === direct.sec);
-        if (s)
-          return {
-            reply: `**IPC ${oldSec}** अब **${s.law} धारा ${s.sec}** है — ${s.title}\n\n${s.gist}`,
-            sources: [{ label: `${s.law} ${s.sec}`, href: `/dhara?q=${encodeURIComponent(`${s.law} ${s.sec}`)}` }],
-            suggestions: ["IPC 302 की नई धारा", "IPC 379 अब क्या है"],
-          };
-      }
-      return {
-        reply: `IPC ${oldSec} का सीधा मैच इस ज्ञानकोश में नहीं मिला। आप 'धाराएँ' पृष्ठ पर पुराना→नया कन्वर्टर आज़मा सकते हैं।`,
-        sources: [{ label: "IPC→BNS कन्वर्टर", href: "/dhara?map=convert" }],
-        suggestions: ["धारा 302", "धारा 420", "धारा 376"],
-      };
+function expand(tokens: string[]): Set<string> {
+  const out = new Set(tokens);
+  for (const t of tokens) {
+    for (const base of Object.keys(SYNONYMS)) {
+      const variants = [base, ...SYNONYMS[base]];
+      const vnorm = variants.map(norm);
+      if (vnorm.includes(t)) vnorm.forEach((vv) => out.add(vv));
     }
   }
+  return out;
+}
 
-  /* अनुच्छेद (मौलिक अधिकार) — मूल पाठ */
-  const art = tl.match(/(?:अनुच्छेद|article)\s*[:\-]?\s*(\d{1,2}a?)/) || tl.match(/(\d{1,2}a?)\s*(?:वाँ|वा|वें)?\s*अनुच्छेद/);
-  if (art) {
-    const hit = ARTICLE_TEXTS.find((a) => a.no.toLowerCase() === art[1].toLowerCase());
-    if (hit)
-      return {
-        reply: `**संविधान — अनुच्छेद ${hit.no} (${hit.title})**\n\n${hit.hi}\n\n---\n\n📜 **मूल पाठ (आधिकारिक):**\n\n"${hit.text}"`,
-        sources: [{ label: `अनुच्छेद ${hit.no} — अधिकार पृष्ठ`, href: "/adhikar#constitution" }],
-        suggestions: ["अनुच्छेद 21", "अनुच्छेद 32", "42वाँ संशोधन"],
-      };
-  }
+// ── धारा-नंबर पहचान (v2: अक्षर + ब्रैकेट समर्थन) ──────────────────────
+// "304A", "376D", "103(1)", "173(3)", "436A" — सब पकड़ने वाला pattern
+const SEC_NO_RE = /(\d{1,4}[a-zA-Z]{0,2})(\s*\(\s*\d{1,2}[a-zA-Z]?\s*\))?/;
+const LAW_CODE_RE = /\b(ipc|crpc|iea|bns|bnss|bsa)\b/i;
+const DHARA_WORD = /(धारा|section|sec\.?)/i;
+const OLD_LAW_RE = /\b(ipc|crpc|iea)\b|पुरान[ीाे]/i;
 
-  /* संविधान संशोधन — संख्या पहचान */
-  const am = tl.match(/(\d{1,3})\s*(?:वाँ|वा|वें|वे|th)?\s*(?:संविधान\s*|constitutional\s*)?(?:संशोधन|amendment)/) || tl.match(/(?:संशोधन|amendment)\s*(?:संख्या|number|#)?\s*(\d{1,3})/);
-  if (am) {
-    const hit = AMENDMENTS.find((a) => a.n === +am[1]);
-    if (hit)
-      return {
-        reply: `**${hit.n}वाँ संविधान संशोधन (${hit.year}) — ${hit.name}**\n\n${hit.line}`,
-        sources: [{ label: "सभी 106 संशोधन — संविधान", href: "/samvidhan" }],
-        suggestions: [`${AMENDMENTS[41].n}वाँ संशोधन`, `${AMENDMENTS[85].n}वाँ संशोधन`, "हेल्पलाइन नंबर"],
-      };
-  }
-  if (/संविधान\s*(संशोधन|amendment)?/.test(tl) && /कितने|सूची|सारे|कौन से|all|list/.test(tl))
-    return {
-      reply: `भारत के संविधान में अब तक **${AMENDMENTS.length} संशोधन** (1951–2023) हुए हैं — 710 पाठ-संपादनों के साथ।\n\nनारी शक्ति वंदन (106वाँ, 2023) नवीनतम है। हर संशोधन की सरल कथा संविधान पृष्ठ पर है।`,
-      sources: [{ label: "संविधान — 106 संशोधन", href: "/samvidhan" }],
-      suggestions: ["42वाँ संशोधन", "86वाँ संशोधन", "73वाँ संशोधन"],
-    };
+/** धारा-संख्या समानीकरण: "103(1)" → "103(1)", "304A" → "304A" */
+const normSec = (s: string) => s.toUpperCase().replace(/[\s]/g, "");
 
-  /* धारा-संख्या सीधी खोज */
-  const m = tl.match(SOLO_SECTION_RE);
-  if (m) {
-    const lawHint = (tl.includes("bns") && "BNS") || (tl.includes("bnss") && "BNSS") || (tl.includes("bsa") && "BSA");
-    const num = m[1] + (m[2] ? `(${m[2]})` : "");
-    const hits = SECTIONS.filter((s) => s.sec.toLowerCase() === num.toLowerCase() && (!lawHint || s.law === lawHint));
-    if (hits.length) {
-      const list = hits
-        .slice(0, 3)
-        .map((s) => `**${s.law} ${s.sec} — ${s.title}**\n${s.gist}${s.punishment ? `\nदंड: ${s.punishment}` : ""}`)
-        .join("\n\n---\n\n");
-      return {
-        reply: list,
-        sources: hits.slice(0, 3).map((s) => ({ label: `${s.law} ${s.sec}`, href: `/dhara?q=${encodeURIComponent(`${s.law} ${s.sec}`)}` })),
-        suggestions: hits.length > 1 ? hits.map((s) => `${s.law} ${s.sec}`) : ["धारा 302", "ज़मानत के प्रकार", "FIR कैसे दर्ज करें"],
-      };
-    }
-  }
+function lawHint(q: string): "BNS" | "BNSS" | "BSA" | "IPC" | "CrPC" | "IEA" | undefined {
+  const m = q.match(LAW_CODE_RE);
+  if (!m) return undefined;
+  const c = m[1].toUpperCase();
+  return c as any;
+}
 
-  /* हेल्पलाइन इरादा */
-  if (/helpline|हेल्पलाइन|नंबर|number|फोन|phone|मदद के लिए|call|कॉल/.test(tl)) {
-    const ts = tokens(q);
-    const hay = (h: (typeof HELPLINES)[number]) => `${h.name} ${h.desc} ${h.tags.join(" ")}`.toLowerCase();
-    // जितने अधिक शब्द मैच, उतना ऊपर
-    const scored = HELPLINES.map((h) => {
-      const m = ts.filter((t) => hay(h).includes(t)).length;
-      return { h, m };
-    })
-      .filter((r) => r.m > 0)
-      .sort((a, b) => b.m - a.m);
-    const matched = scored.length ? scored.map((r) => r.h) : /112|100|1091|181|1098|1930|14567|15100|139|14416|14446/.test(tl) ? HELPLINES : [];
-    if (matched.length) {
-      const list = matched.slice(0, 5).map((h) => `**${h.num} — ${h.name}**\n${h.desc}`).join("\n\n");
-      return {
-        reply: `📞 **आपातकालीन संपर्क**\n\n${list}\n\nपूरी सूची हेल्पलाइन पृष्ठ पर है।`,
-        sources: [{ label: "सभी हेल्पलाइन", href: "/helpline" }],
-        suggestions: ["साइबर ठगी में क्या करें", "महिला हेल्पलाइन", "विधिक सहायता"],
-      };
-    }
-  }
+// ── कॉर्पस बनाना ────────────────────────────────────────────────────
+interface CorpusEntry {
+  kind: string;
+  title: string;
+  titleTokens: Set<string>;
+  body: string;
+  bodyTokens: Set<string>;
+  href: string;
+  snippet: string;
+}
 
-  /* सामान्य खोज — प्रश्न, धाराएँ, शब्दकोश */
-  const ts = expand(q);
-  if (!ts.length) return { reply: HELP_TEXT, sources: [], suggestions: DEFAULT_SUGGESTIONS };
+function stripHtml(s: string): string {
+  return s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+}
 
-  const score = (hay: string) => {
-    let s = 0;
-    // विशिष्ट (लंबे) शब्दों को अधिक भार — सामान्य शब्द दबाव न बनें
-    for (const t of ts) if (hay.includes(t)) s += t.length * hay.split(t).length;
-    return s;
-  };
-
-  const qHits = QUESTIONS.map((x) => ({ x, s: score(`${x.q} ${x.short} ${x.body} ${x.tags.join(" ")} ${x.cat}`.toLowerCase()) }))
-    .filter((r) => r.s > 0)
-    .sort((a, b) => b.s - a.s);
-  const sHits = SECTIONS.map((x) => ({ x, s: score(`${x.law} ${x.sec} ${x.title} ${x.gist} ${x.tags.join(" ")} ${x.cat}`.toLowerCase()) }))
-    .filter((r) => r.s > 0)
-    .sort((a, b) => b.s - a.s);
-  const gHits = GLOSSARY.map((x) => ({ x, s: score(`${x.t} ${x.en ?? ""} ${x.d} ${x.cat}`.toLowerCase()) }))
-    .filter((r) => r.s > 0)
-    .sort((a, b) => b.s - a.s);
-
-  const sources: ChatSource[] = [];
+function blockText(blocks: Block[]): string {
   const parts: string[] = [];
-
-  if (qHits[0] && qHits[0].s >= (sHits[0]?.s ?? 0)) {
-    const best = qHits[0].x;
-    parts.push(`**${best.q}**\n\n${best.body.split("\n\n").slice(0, 2).join("\n\n")}`);
-    sources.push({ label: "पूरा उत्तर → प्रश्नोत्तर", href: `/prashn?q=${encodeURIComponent(best.q)}` });
-    const related = qHits[1]?.x;
-    if (related) sources.push({ label: `संबंधित: ${related.q.slice(0, 40)}…`, href: `/prashn?q=${encodeURIComponent(related.q)}` });
-  } else if (sHits[0]) {
-    const best = sHits[0].x;
-    parts.push(`**${best.law} धारा ${best.sec} — ${best.title}**\n\n${best.gist}${best.punishment ? `\n\nदंड: ${best.punishment}` : ""}${best.old ? `\n\n(पुराना कानून: ${best.old})` : ""}`);
-    sources.push({ label: `${best.law} ${best.sec} — धाराएँ`, href: `/dhara?q=${encodeURIComponent(`${best.law} ${best.sec}`)}` });
-    const second = sHits[1]?.x;
-    if (second) {
-      parts.push(`\n\n---\n\nसंबंधित: **${second.law} ${second.sec} — ${second.title}**`);
-      sources.push({ label: `${second.law} ${second.sec}`, href: `/dhara?q=${encodeURIComponent(`${second.law} ${second.sec}`)}` });
+  for (const b of blocks) {
+    if (b.t === "table") {
+      (b.x as string[][]).forEach((r) => parts.push(stripHtml(r.join(" | "))));
+    } else if (b.t === "steps") {
+      (b.x as { no: string; x: string }[]).forEach((s) => parts.push(stripHtml(s.x)));
+    } else if (b.t === "ul" || b.t === "ol") {
+      (b.x as string[]).forEach((i) => parts.push(stripHtml(i)));
+    } else if (typeof b.x === "string") {
+      parts.push(stripHtml(b.x));
     }
   }
-  if (gHits[0] && gHits[0].s > 2 && parts.length) {
-    const g = gHits[0].x;
-    parts.push(`\n\n---\n\n📖 **शब्दकोश:** ${g.t}${g.en ? ` (${g.en})` : ""} — ${g.d}`);
-    sources.push({ label: "शब्दकोश", href: `/shabdkosh?q=${encodeURIComponent(g.t)}` });
-  }
+  return parts.join(". ");
+}
 
-  if (!parts.length) {
-    return {
-      reply: `इस विषय पर मुझे निश्चित जानकारी नहीं मिली। 🙏\n\nआप ये आज़मा सकते हैं —\n- 'धाराएँ' पृष्ठ पर खोजें\n- 'प्रश्नोत्तर' की श्रेणियाँ देखें\n- या प्रश्न को थोड़ा विस्तार से लिखें (जैसे "FIR कैसे दर्ज होती है")\n\n⚠️ मैं अध्ययन-सहायक हूँ — विधिक सलाह हेतु वकील/15100 से संपर्क करें।`,
-      sources: [
-        { label: "सभी धाराएँ", href: "/dhara" },
-        { label: "प्रश्नोत्तर", href: "/prashn" },
-      ],
-      suggestions: DEFAULT_SUGGESTIONS,
-    };
-  }
-
+function entry(title: string, body: string, href: string, kind: string, snippet?: string): CorpusEntry {
+  const tt = new Set(tokenize(title));
+  body = body.slice(0, 4000);
   return {
-    reply: parts.join(""),
-    sources,
-    suggestions: [
-      ...(qHits[1] ? [qHits[1].x.q.slice(0, 38)] : []),
-      ...(sHits[2] ? [`${sHits[2].x.law} ${sHits[2].x.sec}`] : []),
-      "हेल्पलाइन नंबर",
-    ].slice(0, 3),
+    kind,
+    title,
+    titleTokens: tt,
+    body,
+    bodyTokens: new Set(tokenize(body)),
+    href,
+    snippet: snippet || body.slice(0, 220),
   };
 }
 
-const SOLO_SECTION_RE = /(?:धारा|section|dhaara|sec)?\s*(\d{1,3})(?:\s*\(([0-9]+)\))?/;
+const CORPUS: CorpusEntry[] = [];
 
-export const DEFAULT_SUGGESTIONS = [
-  "FIR कैसे दर्ज होती है",
-  "धारा 302 की नई धारा क्या है",
-  "ज़मानत के प्रकार",
-  "साइबर ठगी में पहला क़दम",
-  "महिला हेल्पलाइन नंबर",
+for (const q of QS) {
+  const label = q.part === "short" ? "लघु उत्तरीय" : "दीर्घ उत्तरीय";
+  const body = blockText(q.blocks);
+  CORPUS.push(
+    entry(`${q.title}${q.en ? " (" + q.en + ")" : ""}`, body, `/questions?focus=${q.id}`,
+      `प्रश्न • ${label}`, stripHtml(body.slice(0, 240)) + "…")
+  );
+}
+
+for (const s of SECTIONS) {
+  const body = `${s.desc} ${s.old ? "पुराना संदर्भ: " + s.old + "।" : ""} (${LAW_LABEL[s.law]})`;
+  CORPUS.push(
+    entry(`${s.law} धारा ${s.number} — ${s.title}`,
+      body + " " + s.tags.join(" "),
+      `/sections?q=${encodeURIComponent(s.law + " " + s.number)}`,
+      s.law + " धारा",
+      s.desc)
+  );
+}
+
+for (const g of GLOSSARY) {
+  CORPUS.push(entry(`${g.term} (${g.en})`, g.def, "/glossary", "शब्दावली", g.def));
+}
+
+// ── स्कोरिंग ────────────────────────────────────────────────────────
+function scoreEntry(e: CorpusEntry, tokens: string[], exp: Set<string>, raw: string): number {
+  let score = 0;
+  const titleJoined = norm(e.title);
+  const bodyJoined = e.body.slice(0, 1200).toLowerCase();
+  for (const t of tokens) {
+    if (e.titleTokens.has(t)) score += 6;
+    else if ([...e.titleTokens].some((x) => x.startsWith(t) && t.length >= 4)) score += 3;
+    if (e.bodyTokens.has(t)) score += 2;
+    else if (bodyJoined.includes(t) && t.length >= 5) score += 1;
+    if (exp.has(t) && e.titleTokens.has(t)) score += 2;
+  }
+  if (tokens.length >= 2 && titleJoined.includes(norm(raw))) score += 25;
+  else if (tokens.length >= 3 && bodyJoined.includes(norm(raw))) score += 10;
+  return score;
+}
+
+function top(query: string, limit = 4): CorpusEntry[] {
+  const tokens = tokenize(query);
+  if (!tokens.length) return [];
+  const exp = expand(tokens);
+  return CORPUS.map((e) => ({ e, s: scoreEntry(e, tokens, exp, query) }))
+    .filter((x) => x.s > 3)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, limit)
+    .map((x) => x.e);
+}
+
+// ── विशेष आशय ──────────────────────────────────────────────────────
+const SUGGESTIONS = [
+  "FIR कैसे दर्ज करते हैं?",
+  "महिला की गिरफ्तारी के नियम",
+  "IPC 302 की नई धारा",
+  "Chain of Custody क्या है?",
+  "FSL के कार्य",
+  "संगठित अपराध की धारा",
+  "कांड दैनिकी क्या है?",
+  "सड़क दुर्घटना का अनुसंधान",
 ];
+
+function reply(text: string, sources: Source[] = [], chips = SUGGESTIONS.slice(0, 4)): ChatReply {
+  return { text, sources, chips };
+}
+
+function secHref(s: SectionEntry): string {
+  return `/sections?q=${encodeURIComponent(s.law + " " + s.number)}`;
+}
+
+function secSource(s: SectionEntry): Source {
+  return { title: `${s.law} धारा ${s.number} — ${s.title}`, href: secHref(s), kind: s.law + " धारा" };
+}
+
+/** नया नंबर (वैकल्पिक law-hint) से SECTIONS खोजना */
+function findSections(number: string, hint?: string): SectionEntry[] {
+  const n = normSec(number);
+  return SECTIONS.filter((s) => {
+    if (normSec(s.number) !== n) return false;
+    if (!hint) return true;
+    if (hint === "IPC" || hint === "CrPC" || hint === "IEA") return true; // पुराना कोड → नीचे मैपिंग से होगा
+    return s.law === hint;
+  });
+}
+
+/** नया नंबर पूछे जाने पर ("धारा 103(1)", "bnss 173(3)", "section 478") */
+function askSectionNumber(raw: string): ChatReply | null {
+  const hasWord = DHARA_WORD.test(raw);
+  const hint = lawHint(raw);
+  const m = raw.match(SEC_NO_RE);
+  if (!m || (!hasWord && !hint)) return null;
+
+  const number = (m[1] + (m[2] ? m[2].replace(/\s+/g, "") : "")).toUpperCase();
+  if (hint === "IPC" || hint === "CrPC" || hint === "IEA") {
+    // पुराना कोड → मैपिंग-प्रवाह (askOldMapping) को दे दो
+    return null;
+  }
+  const hits = findSections(number, hint);
+  if (!hits.length) return null;
+  if (hits.length > 1) {
+    // एक ही नंबर कई कानूनों में — दोनों विकल्प दिखाओ
+    return reply(
+      `धारा **${number}** इन कानूनों में है — कौन-सा चाहिए?\n\n` +
+        hits.map((s2) => `- **${s2.law} धारा ${s2.number}** — ${s2.title}`).join("\n"),
+      hits.map(secSource),
+      SUGGESTIONS.slice(0, 3)
+    );
+  }
+
+  const s = hits[0];
+  return reply(
+    `**${s.law} धारा ${s.number} — ${s.title}**\n\n${s.desc}${s.old ? `\n\nपुराना संदर्भ: **${s.old}**।` : ""}\n\n⚠️ सटीक भाषा हेतु India Code पर आधिकारिक ग्रंथ देखें।`,
+    [secSource(s)],
+    ["इससे जुड़ी प्रक्रिया पूछें", "पुरानी धारा बताओ"]
+  );
+}
+
+/** पुराना नंबर पूछे जाने पर ("IPC 302", "crpc 154", "iea 27", "पुरानी धारा 420") */
+function askOldMapping(raw: string): ChatReply | null {
+  const isOldContext = OLD_LAW_RE.test(raw);
+  if (!isOldContext) return null;
+
+  // "ipc 304a" / "crpc 154" / "iea 27" — कोड + नंबर (अक्षर/ब्रैकेट समर्थन)
+  const codeMatch = raw.match(/\b(ipc|crpc|iea)\b[\s.\-]*(\d{1,4}[a-zA-Z]{0,2})(\s*\(\s*\d{1,2}[a-zA-Z]?\s*\))?/i);
+  // "पुरानी धारा 302" — पुराना शब्द + धारा + नंबर
+  const wordMatch = !codeMatch ? raw.match(/पुरान[ीाे][\s\-]*(?:धारा|section)?[\s\-]*(\d{1,4}[a-zA-Z]{0,2})/i) : null;
+
+  let code = "IPC";
+  let num = "";
+  if (codeMatch) {
+    code = codeMatch[1].toUpperCase();
+    num = (codeMatch[2] + (codeMatch[3] ? codeMatch[3].replace(/\s+/g, "") : "")).toUpperCase();
+  } else if (wordMatch) {
+    num = wordMatch[1].toUpperCase();
+    code = norm(raw).includes("crpc") || norm(raw).includes("prakriya") ? "CrPC" : "IPC";
+  }
+  if (!num) {
+    // कोड है पर नंबर नहीं → मदद
+    return reply(
+      `कौन-सा नंबर? लिखें जैसे — **IPC 302**, **IPC 304A**, **CrPC 154**, **IEA 27**। मेरे पास सत्यापित पुराना→नया मैपिंग तालिका है।`,
+      [{ title: "पूरी मैपिंग तालिका — कनवर्टर पेज", href: "/converter", kind: "पेज" }],
+      ["IPC 302 की नई धारा", "CrPC 154 अब क्या है?", "IPC 304A अब कौन-सी धारा है?"]
+    );
+  }
+
+  const hits = findByOld(`${code} ${num}`).filter((h) => normOld(h.old) === normOld(`${code} ${num}`));
+  const target = hits.length ? hits : findByOld(`${code} ${num}`);
+  if (!target.length) {
+    return reply(
+      `**${code} ${num}** का सीधा मैपिंग मेरी सत्यापित तालिका में नहीं है। /converter पेज पर पूरी तालिका देखें — वहाँ सबसे ज्यादा प्रयुक्त धाराओं का मैपिंग है।\n\n⚠️ अपराध 1 जुलाई 2024 से पूर्व हुए हों तो IPC/CrPC/IEA ही लागू रहते हैं।`,
+      [{ title: "पूरी मैपिंग तालिका — कनवर्टर पेज", href: "/converter", kind: "पेज" }],
+      ["IPC 302 की नई धारा", "IPC 420 अब क्या है?", "CrPC 154 अब क्या है?"]
+    );
+  }
+
+  const h = target[0];
+  if (h.number === "—") {
+    return reply(
+      `**${h.old}** का BNS में कोई प्रत्यक्ष समकक्ष नहीं है — ${h.title}।`,
+      [{ title: "कनवर्टर — पूरी तालिका", href: "/converter", kind: "पेज" }],
+      SUGGESTIONS.slice(0, 3)
+    );
+  }
+
+  const card = SECTIONS.find((s) => s.law === h.law && normSec(s.number) === normSec(h.number));
+  const head = `**${h.old}** का नया रूप **${h.law} धारा ${h.number}** — *${h.title}*`;
+  const body = card ? `\n\n${card.desc}${card.old ? `\n\nपुराना संदर्भ: **${card.old}**।` : ""}` : "";
+  return reply(
+    `${head}${body}\n\n⚠️ नए कानून (1 जुलाई 2024) में कई धाराओं की संख्या/विषय-सामग्री बदली है — India Code से सत्यापित करें।`,
+    [{ title: `${h.law} ${h.number} — ${h.title}`, href: h.hasCard ? secHref(h as any) : "/converter", kind: h.law + " धारा" },
+     { title: "कनवर्टर — पूरी मैपिंग तालिका", href: "/converter", kind: "पेज" }],
+    ["IPC 302 की नई धारा", "IPC 420 अब क्या है?", "CrPC 154 अब क्या है?"]
+  );
+}
+
+function normOld(s: string): string {
+  return s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+const GREET = /^(namaste|namaskar|नमस्ते|नमस्कार|हैलो|hello|hi|hey|salam|जय हिंद|jay hind)\b/i;
+const HELP = /(madad|help|kaise use|कैसे काम|क्या पूछ)/i;
+const ABOUT = /(tum kon|तुम कौन|तुम्हारा नाम|about you|who are you|kaun ho)/i;
+const THANKS = /(dhanyavad|धन्यवाद|thanks|thank you|शुक्रिया)/i;
+
+export function ask(raw: string): ChatReply {
+  const q = raw.trim();
+  if (!q) return reply("कृपया कुछ पूछें।");
+  if (GREET.test(q))
+    return reply(
+      "नमस्ते! 🙏 मैं **PoliceGyan ऑफ़लाइन सहायक** हूँ — पुलिस अनुसंधान के 30 प्रश्नोत्तर, 80+ धाराएँ, IPC→BNS कनवर्टर, शब्दावली और नमूना प्रारूप सब मेरे ज्ञानकोश में हैं।\n\nपूछिए — जैसे *“FIR कैसे दर्ज होती है?”*, *“महिला की गिरफ्तारी के नियम”*, *“IPC 302 की नई धारा”*।",
+      [],
+      SUGGESTIONS.slice(0, 4)
+    );
+  if (ABOUT.test(q))
+    return reply(
+      "मैं इस वेबसाइट का **ऑफ़लाइन सहायक** हूँ। मेरे पास पहले से बंडल किया हुआ ज्ञानकोश है — 30 विस्तृत प्रश्नोत्तर, 80+ कानूनी धाराएँ (BNSS/BNS/BSA/MV/IT), IPC→BNS मैपिंग, 30+ शब्दावली, 3 नमूना प्रारूप।\n\nमैं इंटरनेट के बिना, आपके डिवाइस पर ही इस ज्ञानकोश से उत्तर खोजकर देता हूँ।",
+      [],
+      ["FSL के कार्य", "Zero FIR क्या है?"]
+    );
+  if (THANKS.test(q)) return reply("आपका स्वागत है! 🙏 कोई और प्रश्न पूछिए।", [], SUGGESTIONS.slice(0, 3));
+  if (HELP.test(q))
+    return reply(
+      "मुझसे यह पूछ सकते हैं:\n\n1. **कोई भी धारा** — “धारा 173”, “BNSS 126”, “BNS 103(1)”, “धारा 304A”\n2. **पुराना → नया मैपिंग** — “IPC 302 की नई धारा”, “CrPC 154 अब क्या है”, “IEA 65B अब कौन-सी है”\n3. **प्रश्नोत्तरी के विषय** — FIR, गिरफ्तारी, घटनास्थल, FSL, Chain of Custody, आसूचना, संगठित अपराध…\n4. **शब्दावली** — Zero FIR, Modus Operandi, मालखाना…",
+      [],
+      SUGGESTIONS.slice(0, 4)
+    );
+
+  // 1) पुराना कानून (IPC/CrPC/IEA) — सबसे पहले, क्योंकि "ipc 302" में नंबर भी नए कोड में मिल जाएगा
+  const oldAns = askOldMapping(q);
+  if (oldAns) return oldAns;
+  // 2) नया नंबर ("धारा 173", "bnss 173(3)", "bns 103(1)")
+  const newAns = askSectionNumber(q);
+  if (newAns) return newAns;
+  // 3) अर्थ-आधारित खोज
+  const hits = top(q);
+  if (!hits.length)
+    return reply(
+      "यह विषय मेरे ज्ञानकोश में नहीं मिला। मैं इन विषयों में मदद कर सकता हूँ — अनुसंधान प्रक्रिया, FIR, गिरफ्तारी, धाराएँ, फॉरेंसिक (FSL/अंगुलांक/बैलिस्टिक), यातायात, आसूचना, संगठित अपराध।\n\nनीचे सुझाव देखें या “help” लिखें।",
+      [],
+      SUGGESTIONS.slice(4).concat(SUGGESTIONS.slice(0, 2))
+    );
+
+  const best = hits[0];
+  const more = hits.slice(1, 4).map((h) => ({ title: h.title, href: h.href, kind: h.kind }));
+  return reply(
+    `**${best.title}**\n\n${best.snippet}${best.snippet.length >= 200 ? "…" : ""}\n\nपूरा विवरण नीचे लिंक पर देखें।`,
+    [{ title: best.title, href: best.href, kind: best.kind }, ...more],
+    SUGGESTIONS.slice(0, 3)
+  );
+}

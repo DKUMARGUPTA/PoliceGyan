@@ -22,7 +22,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        deva: ["'Noto Sans Devanagari'", "Nirmala UI", "Mangal", "Inter", "system-ui", "sans-serif"],
+        deva: ["var(--font-deva)", "Nirmala UI", "Mangal", "var(--font-inter)", "system-ui", "sans-serif"],
       },
     },
   },

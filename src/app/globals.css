@@ -2,549 +2,69 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ───────────────────────── डिज़ाइन टोकन ───────────────────────── */
 :root {
-  --bg: #f7f5f0;
-  --bg-soft: #f1eee6;
-  --surface: #ffffff;
-  --surface-2: #f0ede4;
-  --ink: #22211f;
-  --ink-soft: #3c4045;
-  --muted: #63605a;
-  --line: #ddd8cc;
-  --accent: #0e7bab;
-  --accent-2: #3290bf;
-  --accent-ink: #ffffff;
-  --accent-soft: #e4f2f8;
-  --brand: #2c3f49;
-  --nav: #22333d;
-  --nav-ink: #eef4f7;
-  --gold: #b9891f;
-  --ok: #1a7f4b;
-  --ok-soft: #e4f5eb;
-  --warn: #b45309;
-  --warn-soft: #fdf1de;
-  --danger: #b3372f;
-  --danger-soft: #fdeceb;
-  --shadow: 0 1px 2px rgb(18 32 40 / 0.06), 0 10px 28px -14px rgb(18 32 40 / 0.22);
-  --shadow-sm: 0 1px 2px rgb(18 32 40 / 0.08);
-  --radius: 14px;
+  --brand: #324650;
+  --accent: #3290bf;
 }
 
-[data-theme="dark"] {
-  --bg: #0d151a;
-  --bg-soft: #101a21;
-  --surface: #142128;
-  --surface-2: #1a2933;
-  --ink: #e7edf1;
-  --ink-soft: #c3ccd2;
-  --muted: #93a1aa;
-  --line: #26343d;
-  --accent: #57b1dd;
-  --accent-2: #6fc1e8;
-  --accent-ink: #06222f;
-  --accent-soft: #123649;
-  --brand: #dfe9ee;
-  --nav: #0b141a;
-  --nav-ink: #e7edf1;
-  --gold: #e0b64a;
-  --ok: #3dd68c;
-  --ok-soft: #0e2f21;
-  --warn: #e8a348;
-  --warn-soft: #33230d;
-  --danger: #ef8377;
-  --danger-soft: #39150f;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px -14px rgb(0 0 0 / 0.55);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
-}
-
-/* ───────────────────────── आधार ───────────────────────── */
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5.5rem;
 }
 
 body {
-  background: var(--bg);
-  color: var(--ink);
-  font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", Inter, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  @apply bg-brand-bg text-brand-ink font-deva antialiased;
 }
 
-/* शीर्षकों के लिए सेरिफ़ — संपादकीय आधार */
-.serif {
-  font-family: "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+/* छोटे ग्रंथ-चिह्न */
+.container-page {
+  @apply max-w-6xl mx-auto px-4 sm:px-6;
 }
 
-::selection {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.wrap {
-  max-width: 76rem;
-  margin-inline: auto;
-  padding-inline: 1rem;
-}
-@media (min-width: 768px) {
-  .wrap {
-    padding-inline: 1.5rem;
-  }
-}
-
-/* ───────────────────────── घटक ───────────────────────── */
 .card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-}
-
-.card-lift {
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-.card-lift:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-soft);
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  white-space: nowrap;
-}
-.chip:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.chip-on {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-}
-.chip-on:hover {
-  color: var(--accent-ink);
+  @apply bg-white border border-brand-line rounded-xl;
 }
 
 .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.62rem 1.15rem;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 0.92rem;
-  cursor: pointer;
-  transition: all 0.15s ease;
+  @apply inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition;
 }
-.btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
+
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent), #22709e);
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 6px 18px -8px rgb(14 123 171 / 0.55);
+  @apply btn bg-brand-accent text-white hover:bg-[#2579a3];
 }
-[data-theme="dark"] .btn-primary {
-  color: var(--accent-ink);
+
+.btn-dark {
+  @apply btn bg-brand text-white hover:bg-[#26404c];
 }
-.btn-primary:hover {
-  filter: brightness(1.08);
-  color: #fff;
+
+.btn-ghost {
+  @apply btn border border-brand-line bg-white text-brand hover:border-brand-accent hover:text-brand-accent;
 }
-[data-theme="dark"] .btn-primary:hover {
-  color: var(--accent-ink);
+
+.chip {
+  @apply inline-flex items-center rounded-full border border-brand-line bg-white px-3 py-1 text-xs font-semibold text-brand-mid cursor-pointer transition hover:border-brand-accent hover:text-brand-accent;
 }
-.btn-ghost-light {
-  background: rgb(255 255 255 / 0.08);
-  border-color: rgb(255 255 255 / 0.25);
-  color: #f2f7fa;
+
+.badge-law {
+  @apply inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide text-white;
 }
-.btn-ghost-light:hover {
-  background: rgb(255 255 255 / 0.16);
-  color: #fff;
+
+.rich-text b {
+  @apply text-brand font-bold;
 }
 
 .input {
-  width: 100%;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 0.6rem 0.9rem;
-  color: var(--ink);
-  font-size: 0.95rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.input::placeholder {
-  color: var(--muted);
-}
-.input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  @apply w-full rounded-lg border border-brand-line bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/20;
 }
 
-.kbd {
-  border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  padding: 0.05rem 0.4rem;
-  font-size: 0.72rem;
-  color: var(--muted);
-  background: var(--surface-2);
+.section-title {
+  @apply text-2xl sm:text-3xl font-extrabold text-brand;
 }
 
-/* ───────────────────────── कानून टैग ───────────────────────── */
-.law {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  padding: 0.14rem 0.5rem;
-  border-radius: 6px;
-  line-height: 1.4;
-}
-.law-BNS { background: #e0edf9; color: #174e7c; }
-.law-BNSS { background: #fdf1de; color: #8a5a09; }
-.law-BSA { background: #eee9fc; color: #5b2fb0; }
-.law-MV { background: #fde8ee; color: #a11549; }
-.law-IT { background: #dcf5f1; color: #0b6e62; }
-.law-POCSO { background: #fdeee2; color: #9a4a0e; }
-.law-NDPS { background: #e5f6e9; color: #1a6b3c; }
-.law-SCST { background: #fbe8f6; color: #8f2b6c; }
-.law-DV { background: #fde4f1; color: #a03a74; }
-.law-JJ { background: #e8eefb; color: #2c4f9e; }
-.law-old { background: var(--surface-2); color: var(--muted); }
-[data-theme="dark"] .law-BNS { background: #10314c; color: #8ec2ec; }
-[data-theme="dark"] .law-BNSS { background: #36260b; color: #f0bd6c; }
-[data-theme="dark"] .law-BSA { background: #2a1a4d; color: #c4a8f5; }
-[data-theme="dark"] .law-MV { background: #40101f; color: #f193b2; }
-[data-theme="dark"] .law-IT { background: #0a2e2a; color: #7fd9c8; }
-[data-theme="dark"] .law-POCSO { background: #3a1e08; color: #f0a866; }
-[data-theme="dark"] .law-NDPS { background: #0c2c18; color: #7fd99c; }
-[data-theme="dark"] .law-SCST { background: #3a0d2c; color: #ec9ccc; }
-[data-theme="dark"] .law-DV { background: #3c1229; color: #f0a0c4; }
-[data-theme="dark"] .law-JJ { background: #101f40; color: #a0b8f0; }
-[data-theme="dark"] .law-old { background: #1c2a33; color: #93a1aa; }
-
-/* ───────────────────────── सामग्री टाइपोग्राफी ───────────────────────── */
-.prose-hi {
-  color: var(--ink);
-  line-height: 1.85;
-  font-size: 0.97rem;
-}
-.prose-hi h3 {
-  font-weight: 700;
-  font-size: 1.02rem;
-  margin: 1.35em 0 0.4em;
-  color: var(--ink);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.prose-hi h3::before {
-  content: "";
-  width: 4px;
-  height: 1.05em;
-  border-radius: 3px;
-  background: var(--accent);
-  flex: none;
-}
-.prose-hi p { margin: 0.55em 0; }
-.prose-hi ul, .prose-hi ol { margin: 0.55em 0 0.55em 0.2em; padding-inline-start: 1.35rem; }
-.prose-hi ul { list-style: disc; }
-.prose-hi ol { list-style: decimal; }
-.prose-hi li { margin: 0.3em 0; }
-.prose-hi li::marker { color: var(--accent); font-weight: 700; }
-.prose-hi strong { font-weight: 700; color: var(--ink); }
-.prose-hi em { font-style: normal; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--accent) 28%, transparent) 0); font-weight: 600; }
-
-/* ───────────────────────── हीरो ───────────────────────── */
-.hero {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(140deg, #1d2f39 0%, #2a4856 45%, #1c3a4a 100%);
-  color: #f2f7fa;
-  border-radius: 0 0 28px 28px;
-}
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(circle at 18% 22%, rgb(50 144 191 / 0.28), transparent 42%),
-    radial-gradient(circle at 86% 12%, rgb(143 195 221 / 0.16), transparent 45%),
-    radial-gradient(circle at 60% 95%, rgb(14 123 171 / 0.2), transparent 50%);
-}
-.hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M44 0H0v44' fill='none' stroke='rgba(255,255,255,0.055)' stroke-width='1'/%3E%3C/svg%3E");
-  mask-image: linear-gradient(to bottom, black 30%, transparent 92%);
-  -webkit-mask-image: linear-gradient(to bottom, black 30%, transparent 92%);
-}
-.hero-inner { position: relative; z-index: 1; }
-
-/* ───────────────────────── चैट-प्रथम हीरो (Claude/ChatGPT शैली) ───────────────────────── */
-.hero-chat {
-  position: relative;
-  background:
-    radial-gradient(ellipse 90% 65% at 50% -10%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 62%),
-    var(--bg);
-  border-bottom: 1px solid var(--line);
+.divider {
+  @apply h-1 w-16 rounded-full bg-brand-accent;
 }
 
-/* कंपोज़र — ChatGPT-शैली इनपुट-डिब्बा */
-.composer {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
-  background: var(--surface);
-  border: 1.5px solid var(--line);
-  border-radius: 1.35rem;
-  padding: 0.55rem 0.55rem 0.55rem 1.05rem;
-  box-shadow: var(--shadow);
-  transition: border-color 0.15s, box-shadow 0.15s;
+/* Markdown-jaisa **bold** plain text renderer */
+.chat-text b {
+  @apply text-brand-accent;
 }
-.composer:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent), var(--shadow);
-}
-.composer-input {
-  flex: 1;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  resize: none;
-  font-size: 0.95rem;
-  line-height: 1.55;
-  padding: 0.45rem 0;
-  max-height: 132px;
-  min-height: 2.4rem;
-  outline: none;
-}
-.composer-input::placeholder { color: var(--muted); opacity: 0.75; }
-.composer-send {
-  display: grid;
-  place-items: center;
-  width: 2.45rem;
-  height: 2.45rem;
-  flex-shrink: 0;
-  border-radius: 0.95rem;
-  background: var(--accent);
-  color: #fff;
-  transition: transform 0.12s, opacity 0.12s, background 0.12s;
-}
-.composer-send:hover:not(:disabled) { transform: translateY(-1px); }
-.composer-send:disabled { opacity: 0.4; cursor: default; }
-[data-theme="dark"] .composer-send { color: var(--accent-ink); }
-.composer-dot {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-}
-.composer-dot i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  display: inline-block;
-}
-
-/* इनलाइन उत्तर-कार्ड */
-.hero-answer {
-  margin-top: 1.5rem;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-/* प्रदर्शन-शीर्षक */
-h1.display, h2.display, h3.display {
-  font-family: "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-/* ───────────────────────── नैवबार / फुटर ───────────────────────── */
-.nav-shell {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: color-mix(in srgb, var(--nav) 92%, transparent);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
-}
-.nav-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.6rem;
-  border-radius: 8px;
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: rgb(238 244 247 / 0.82);
-  transition: all 0.15s ease;
-  white-space: nowrap;
-}
-.nav-link:hover {
-  color: #fff;
-  background: rgb(255 255 255 / 0.09);
-}
-.nav-link-on {
-  color: #fff;
-  background: rgb(255 255 255 / 0.12);
-  font-weight: 700;
-}
-
-.footer {
-  background: var(--nav);
-  color: rgb(231 237 241 / 0.85);
-  margin-top: 4rem;
-}
-
-/* ───────────────────────── चैट ───────────────────────── */
-.msg-user {
-  background: linear-gradient(135deg, var(--accent), #22709e);
-  color: #fff;
-  border-radius: 14px 14px 4px 14px;
-}
-[data-theme="dark"] .msg-user { color: var(--accent-ink); }
-.msg-bot {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  border-radius: 14px 14px 14px 4px;
-}
-
-/* ───────────────────────── क्विज़ ───────────────────────── */
-.q-opt {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  width: 100%;
-  text-align: start;
-  padding: 0.75rem 0.9rem;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  cursor: pointer;
-  transition: all 0.14s ease;
-  font-size: 0.93rem;
-  line-height: 1.55;
-}
-.q-opt:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-.q-opt-right {
-  border-color: var(--ok) !important;
-  background: var(--ok-soft) !important;
-}
-.q-opt-wrong {
-  border-color: var(--danger) !important;
-  background: var(--danger-soft) !important;
-}
-.q-opt[disabled] { cursor: default; }
-
-/* ───────────────────────── आधिकारिक प्रारूप कागज़ ───────────────────────── */
-.doc-paper {
-  background: #fff;
-  color: #1b1d1f;
-  border: 1px solid #c9d0d3;
-  border-radius: 8px;
-  box-shadow: var(--shadow-sm);
-  padding: 1.5rem 1.75rem;
-  font-size: 0.92rem;
-  line-height: 1.9;
-}
-.doc-paper .blank {
-  display: inline-block;
-  min-width: 5rem;
-  border-bottom: 1px dotted #6b7278;
-}
-.doc-paper .doc-head {
-  text-align: center;
-  border-bottom: 2px solid #2c3f49;
-  padding-bottom: 0.6rem;
-  margin-bottom: 1rem;
-}
-.doc-paper table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }
-.doc-paper td { border: 1px solid #b8c0c4; padding: 0.3rem 0.5rem; }
-.doc-paper ol { padding-inline-start: 1.3rem; list-style: decimal; }
-
-/* ───────────────────────── प्रिंट ───────────────────────── */
-@media print {
-  body * { visibility: hidden; }
-  .doc-print, .doc-print * { visibility: visible; }
-  .doc-print {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
-    box-shadow: none;
-    border: none;
-  }
-  .doc-paper { box-shadow: none; }
-}
-
-/* ───────────────────────── छोटे सहायक ───────────────────────── */
-.text-muted { color: var(--muted); }
-.divider { height: 1px; background: var(--line); border: 0; }
-
-.marquee-track {
-  display: flex;
-  gap: 3rem;
-  animation: marquee 38s linear infinite;
-  white-space: nowrap;
-}
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track { animation: none; }
-  html { scroll-behavior: auto; }
-}
-
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.fade-up { animation: fadeUp 0.35s ease both; }
-
-@keyframes blink {
-  0%, 80%, 100% { opacity: 0.25; }
-  40% { opacity: 1; }
-}
-.typing-dot { animation: blink 1.2s infinite; }
-.typing-dot:nth-child(2) { animation-delay: 0.2s; }
-.typing-dot:nth-child(3) { animation-delay: 0.4s; }
