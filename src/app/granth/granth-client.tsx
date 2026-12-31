@@ -66,6 +66,19 @@ function GranthInner() {
   const [openPart, setOpenPart] = useState<string | null>(null);
   const [openArt, setOpenArt] = useState<string | null>(null);
   const [openSched, setOpenSched] = useState<number | null>(null);
+  const [fontScale, setFontScale] = useState(1);
+
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem("pg-fontscale");
+      if (v) setFontScale(Number(v));
+    } catch {}
+  }, []);
+
+  const setFS = (v: number) => {
+    setFontScale(v);
+    try { localStorage.setItem("pg-fontscale", String(v)); } catch {}
+  };
   const [copiedArt, setCopiedArt] = useState<string | null>(null);
 
   useEffect(() => {
@@ -160,6 +173,21 @@ function GranthInner() {
             ))}
           </div>
           {tab === "bhag" && (
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="text-[0.65rem] font-bold text-muted hidden sm:inline">पाठ-आकार</span>
+              {[["A-", 0.9], ["A", 1], ["A+", 1.15]].map(([lbl, v]) => (
+                <button
+                  key={lbl as string}
+                  onClick={() => setFS(v as number)}
+                  className={`chip !px-2.5 !text-[0.7rem] ${fontScale === v ? "chip-on" : ""}`}
+                  aria-label={`पाठ-आकार ${lbl}`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          )}
+          {tab === "bhag" && (
             <div className="relative flex-1">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted">
                 <Ico n="search" s={16} />
@@ -206,7 +234,7 @@ function GranthInner() {
                     <Ico n="arrowRight" s={15} className={`transition-transform ${open ? "rotate-90" : ""}`} />
                   </button>
                   {open && (
-                    <div className="border-t border-[var(--line)] px-5 py-4 text-[0.92rem] leading-[1.9] text-justify">
+                    <div className="border-t border-[var(--line)] px-5 py-4 leading-[1.9] text-justify" style={{ fontSize: `${0.92 * fontScale}rem` }}>
                       {s.text}
                     </div>
                   )}
@@ -271,7 +299,7 @@ function GranthInner() {
                           <Ico n="arrowRight" s={14} className={`transition-transform ${open ? "rotate-90" : ""}`} />
                         </button>
                         {open && (
-                          <div className="border-t border-[var(--line)] px-5 py-4 text-[0.93rem] leading-[1.95] text-justify bg-[var(--surface-2)]">
+                          <div className="border-t border-[var(--line)] px-5 py-4 leading-[1.95] text-justify bg-[var(--surface-2)]" style={{ fontSize: `${0.93 * fontScale}rem` }}>
                             {HI_TITLES[a.no] && (
                               <p className="mb-2.5 text-[0.85rem] font-semibold text-[var(--accent)]">
                                 हिंदी शीर्षक: {HI_TITLES[a.no]}

@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import SiteReady from "@/components/SiteReady";
 import { SITE } from "@/config";
 import { LangProvider } from "@/lib/lang";
+import ScrollUX from "@/components/ScrollUX";
 
 // स्व-होस्टेड वैरिएबल/स्टैटिक फ़ॉन्ट — Google Fonts पर कोई बाहरी कॉल नहीं (गोपनीयता + ऑफ़लाइन)
 const notoDeva = localFont({
@@ -94,6 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <LangProvider>
+          <ScrollUX />
           <Navbar />
           <main id="main">{children}</main>
           <Footer />

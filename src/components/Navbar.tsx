@@ -66,7 +66,14 @@ export default function Navbar() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const { lang } = useLang();
+  const [scrolled, setScrolled] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   return (
     <>
@@ -85,7 +92,7 @@ export default function Navbar() {
       </div>
 
       {/* मुख्य नैवबार */}
-      <header className="nav-shell">
+      <header className={`nav-shell ${scrolled ? "!shadow-[0_4px_24px_rgba(0,0,0,0.12)]" : ""} transition-shadow`}>
         <div className="wrap flex items-center gap-3 py-2.5">
           <Link href="/" className="flex items-center gap-2.5 mr-1 shrink-0">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#3290bf] to-[#1c5a7d] text-white shadow-lg shadow-[#3290bf]/30">
