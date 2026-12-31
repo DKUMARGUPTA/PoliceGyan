@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Ico from "@/components/Ico";
 import Md from "@/components/Md";
 import SearchBox from "@/components/SearchBox";
@@ -10,7 +10,7 @@ import { HELPLINES } from "@/data/helplines";
 import { SECTIONS, IPC_TO_NEW } from "@/data/sections";
 import { GLOSSARY } from "@/data/glossary";
 import { AMENDMENTS, LAW_FACTS } from "@/data/samvidhan";
-import { ask } from "@/lib/chat-engine";
+import { ask, ensureGranth } from "@/lib/chat-engine";
 import type { ChatReply } from "@/lib/chat-engine";
 
 const NEWLAWS = [
@@ -45,10 +45,10 @@ const FEATURES = [
   { href: "/dhara", icon: "scale", t: "धाराएँ", d: "BNS·BNSS·BSA व विशेष कानून — सज़ा व पुराना मैपिंग सहित", n: `${SECTIONS.length}+ नोट्स` },
   { href: "/dhara?map=convert", icon: "layers", t: "IPC → BNS कन्वर्टर", d: "पुरानी धारा लिखें, नया रूप तुरंत देखें", n: "तुरंत" },
   { href: "/samvidhan", icon: "landmark", t: "संविधान — 106 संशोधन", d: "1951 से 2023 तक हर संशोधन एक पंक्ति में + रोचक तथ्य", n: "नया" },
-  { href: "/granth", icon: "book", t: "संविधान ग्रंथ — पूरा पाठ", d: "प्रस्तावना, 22 भाग, 460 अनुच्छेद, 12 अनुसूची — हिंदी शीर्षक + पूर्ण-पाठ खोज", n: "नया" },
+  { href: "/granth", icon: "book", t: "संविधान ग्रंथ — पूरा पाठ", d: "प्रस्तावना, 26 भाग, 460 अनुच्छेद, 12 अनुसूची — हिंदी शीर्षक + पूर्ण-पाठ खोज", n: "नया" },
   { href: "/shabdkosh", icon: "book", t: "शब्दकोश", d: "पुलिस-कानून के आवश्यक शब्द, सरल अर्थ सहित", n: `${GLOSSARY.length}+ शब्द` },
   { href: "/praroop", icon: "fileText", t: "नमूना प्रारूप", d: "FIR, एरेस्ट-मेमो, पंचनामा… भरने-योग्य व प्रिंट-योग्य", n: "10 प्रारूप" },
-  { href: "/quiz", icon: "bulb", t: "अभ्यास क्विज़", d: "तुरंत व्याख्या सहित — परीक्षा-तैयारी हेतु", n: "40 प्रश्न" },
+  { href: "/quiz", icon: "bulb", t: "अभ्यास क्विज़", d: "तुरंत व्याख्या सहित — परीक्षा-तैयारी हेतु", n: "560 प्रश्न" },
   { href: "/pariksha", icon: "award", t: "परीक्षा केंद्र — 264 सेट", d: "22 विषय × 12 सेट, छोटे+दीर्घ प्रश्न, पास पर प्रमाणपत्र", n: "नया" },
   { href: "/helpline", icon: "phone", t: "हेल्पलाइन", d: "112, 1930, 1091… एक क्लिक में कॉल", n: "आपातकाल" },
   { href: "/adhikar", icon: "userCheck", t: "नागरिक अधिकार", d: "गिरफ़्तारी में अधिकार, न्यायदंश व संविधान", n: "जानें" },
@@ -72,6 +72,11 @@ export default function HomeClient() {
   const [asked, setAsked] = useState("");
   const ansRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
+
+  // ग्रंथ-सूचकांक पृष्ठ-लोड पर ही अपने-आप लोड (lazy chunk — home बंडल हल्का)
+  useEffect(() => {
+    ensureGranth().catch(() => {});
+  }, []);
 
   const convert = (v: string) => {
     setConv(v);
@@ -439,7 +444,7 @@ export default function HomeClient() {
               </span>
               <h3 className="font-extrabold text-lg mt-4">क्विज़ से परखिए अपनी तैयारी</h3>
               <p className="text-[0.86rem] text-muted mt-1.5 leading-relaxed">
-                40 प्रश्नों के भंडार से हर बार नया सेट — तुरंत उत्तर-व्याख्या और स्कोर के साथ।
+                60 प्रश्नों के रैंडम-भंडार व 25 थीम-सेट्स (500 प्रश्न) से हर बार नया सेट — तुरंत उत्तर-व्याख्या और स्कोर के साथ।
               </p>
               <p className="mt-3 inline-flex items-center gap-1.5 font-bold text-sm text-[var(--accent)]">
                 क्विज़ खेलें <Ico n="arrowRight" s={14} />

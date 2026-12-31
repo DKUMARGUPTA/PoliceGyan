@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import Ico from "@/components/Ico";
 import Md from "@/components/Md";
 import { PageHead } from "@/components/Blocks";
-import { ask, DEFAULT_SUGGESTIONS, type ChatSource } from "@/lib/chat-engine";
+import { ask, DEFAULT_SUGGESTIONS, ensureGranth, type ChatSource } from "@/lib/chat-engine";
 
 interface Msg {
   who: "user" | "bot";
@@ -36,6 +36,11 @@ function ChatInner() {
     const initial = params.get("q");
     if (initial) setTimeout(() => send(initial), 300);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ग्रंथ-सूचकांक पृष्ठ-लोड पर ही अपने-आप लोड (lazy chunk)
+  useEffect(() => {
+    ensureGranth().catch(() => {});
   }, []);
 
   const send = (text?: string) => {

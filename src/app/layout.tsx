@@ -57,12 +57,14 @@ export const viewport: Viewport = {
 };
 
 const themeScript = `try{var t=localStorage.getItem('pg-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.dataset.theme='dark'}}catch(e){}`;
+const langScript = `try{var l=localStorage.getItem('pg-lang');if(l==='en')document.documentElement.lang='en'}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="hi" suppressHydrationWarning className={`${notoDeva.variable} ${tiroHindi.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: langScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

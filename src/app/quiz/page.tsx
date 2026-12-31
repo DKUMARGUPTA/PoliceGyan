@@ -3,12 +3,12 @@ import { SITE } from "@/config";
 import QuizClient from "@/app/quiz/quiz-client";
 
 export const metadata: Metadata = {
-  title: "पुलिस-कानून क्विज़ हिंदी में — 40 प्रश्न उत्तर सहित",
+  title: "पुलिस-कानून क्विज़ हिंदी में — 560 प्रश्न उत्तर सहित",
   description: "BNS-BNSS-BSA पर अभ्यास क्विज़ — 40 बहुविकल्पीय प्रश्न, तुरंत उत्तर-व्याख्या, स्कोर व टाइमर सहित। पुलिस व प्रतियोगी परीक्षा-तैयारी हेतु निःशुल्क।",
   keywords: "पुलिस कानून क्विज़, BNS quiz hindi, police gk questions, फौजदारी कानून mcq",
   alternates: { canonical: "/quiz" },
   openGraph: {
-    title: "पुलिस-कानून क्विज़ हिंदी में — 40 प्रश्न उत्तर सहित",
+    title: "पुलिस-कानून क्विज़ हिंदी में — 560 प्रश्न उत्तर सहित",
     description: "BNS-BNSS-BSA पर अभ्यास क्विज़ — 40 बहुविकल्पीय प्रश्न, तुरंत उत्तर-व्याख्या, स्कोर व टाइमर सहित। पुलिस व प्रतियोगी परीक्षा-तैयारी हेतु निःशुल्क।",
     url: "/quiz",
     type: "website",
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "पुलिस-कानून क्विज़ हिंदी में — 40 प्रश्न उत्तर सहित",
+    title: "पुलिस-कानून क्विज़ हिंदी में — 560 प्रश्न उत्तर सहित",
     description: "BNS-BNSS-BSA पर अभ्यास क्विज़ — 40 बहुविकल्पीय प्रश्न, तुरंत उत्तर-व्याख्या, स्कोर व टाइमर सहित। पुलिस व प्रतियोगी परीक्षा-तैयारी हेतु निःशुल्क।",
     images: [SITE.ogImage],
   },

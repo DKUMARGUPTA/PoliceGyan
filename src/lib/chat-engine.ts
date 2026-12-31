@@ -9,24 +9,35 @@ import { HI_TITLES } from "@/data/granth-hi";
 import { HELPLINES } from "@/data/helplines";
 import { AMENDMENTS } from "@/data/samvidhan";
 import { ARTICLE_TEXTS } from "@/data/articles";
-import GI from "@/data/granth-index.json";
-const GARTS = GI.a as { no: string; part: string; t: string; g: string; hi: string }[];
-const GSCHED = GI.sched as { n: number; hi: string; tEn: string; g: string }[];
-const GPREAMBLE = GI.pre as string;
-const GPARTS = () => {
-  // भाग-सूची (GARTS से समूहित)
-  const map = new Map<string, { part: string; hi: string; nos: string[] }>();
-  for (const a of GARTS) {
-    const e = map.get(a.part) || { part: a.part, hi: a.hi, nos: [] };
-    e.nos.push(a.no);
-    map.set(a.part, e);
-  }
-  return map;
-};
+/* ग्रंथ-सूचकांक lazy — home बंडल में 144KB न जाए; पहली चैट-पहुँच पर अपने-आप लोड */
+interface GIType {
+  a: { no: string; part: string; t: string; g: string; hi: string }[];
+  sched: { n: number; hi: string; tEn: string; g: string }[];
+  pre: string;
+}
+let GI: GIType | null = null;
+let giPromise: Promise<void> | null = null;
+export function ensureGranth(): Promise<void> {
+  if (!giPromise)
+    giPromise = import("@/data/granth-index.json").then((m) => {
+      GI = m.default as GIType;
+    });
+  return giPromise;
+}
+const GARTS = () => GI?.a ?? [];
+const GSCHED = () => GI?.sched ?? [];
+const GPREAMBLE = () => GI?.pre ?? "";
 function partKeyFn(input: string) {
   const s = input.trim().toUpperCase();
   const ROM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII",
     "XIII", "XIV", "XIVA", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII"];
+  if (!GI) return undefined;
+  const map = new Map<string, { part: string; hi: string; nos: string[] }>();
+  for (const a of GI.a) {
+    const e = map.get(a.part) || { part: a.part, hi: a.hi, nos: [] };
+    e.nos.push(a.no);
+    map.set(a.part, e);
+  }
   let romans: string[] = [];
   if (/^\d+$/.test(s)) {
     const i = parseInt(s, 10);
@@ -34,8 +45,7 @@ function partKeyFn(input: string) {
   } else if (/^[IVX]+[AB]?$/.test(s)) {
     romans = [s];
   }
-  const m = GPARTS();
-  for (const r of romans) if (m.has(r)) return m.get(r);
+  for (const r of romans) if (map.has(r)) return map.get(r);
   return undefined;
 }
 import { tokens } from "./search";
@@ -134,16 +144,16 @@ export function ask(query: string): ChatReply {
   if (/(तुम कौन|who are you|कौन हो)/i.test(q))
     return { reply: `मैं PoliceGyan का **ऑफ़लाइन ज्ञान-सहायक** हूँ — यह वेबसाइट स्वयं में पूरा ज्ञानकोश रखती है, इसलिए बिना इंटरनेट भी आपके प्रश्नों के उत्तर दे सकता हूँ।\n\n(यह AI-चैट नहीं — ज्ञानकोश की खोज-प्रणाली हूँ। विधिक सलाह नहीं देता।)`, sources: [], suggestions: DEFAULT_SUGGESTIONS };
 
-  /* संविधान — भाग / अनुसूची / प्रस्तावना (v3-granth) */
-  if (/प्रस्तावना|preamble/i.test(q))
+  /* संविधान — भाग / अनुसूची / प्रस्तावना (v3-granth) — ग्रंथ-सूचकांक लोड होने पर */
+  if (GI && /प्रस्तावना|preamble/i.test(q))
     return {
-      reply: `📜 **प्रस्तावना (Preamble) — मूल पाठ**\n\n${GPREAMBLE}`,
+      reply: `📜 **प्रस्तावना (Preamble) — मूल पाठ**\n\n${GPREAMBLE()}`,
       sources: [{ label: "प्रस्तावना — संविधान पाठ", href: "/granth?tab=pre" }],
       suggestions: ["अनुच्छेद 21", "भाग III में क्या है", "42वाँ संशोधन"],
     };
   const sm = tl.match(/(?:अनुसूची|schedule)\s*[:\-]?\s*(\d{1,2})/i);
   if (sm) {
-    const sc = GSCHED.find((x) => x.n === +sm[1]);
+    const sc = GSCHED().find((x) => x.n === +sm[1]);
     if (sc)
       return {
         reply: `**संविधान — ${sc.n}वीं अनुसूची** — ${sc.hi}\n\n*(${sc.tEn})*\n\n${sc.g}…\n\nपूरा पाठ 'संविधान पाठ' पृष्ठ पर खुलेगा।`,
@@ -205,7 +215,7 @@ export function ask(query: string): ChatReply {
         sources: [{ label: `अनुच्छेद ${hit.no} — अधिकार पृष्ठ`, href: "/adhikar#constitution" }],
         suggestions: ["अनुच्छेद 21", "अनुच्छेद 32", "42वाँ संशोधन"],
       };
-    const g = GARTS.find((a) => a.no.toLowerCase() === art[1].toLowerCase());
+    const g = GARTS().find((a) => a.no.toLowerCase() === art[1].toLowerCase());
     if (g)
       return {
         reply: `**संविधान — अनुच्छेद ${g.no}**${HI_TITLES[g.no] ? ` (${HI_TITLES[g.no]})` : ""} (भाग ${g.part} — ${g.hi})\n\n*${g.t}*\n\n${g.g}…\n\nपूरा मूल पाठ 'संविधान पाठ' पृष्ठ पर खुलेगा।`,

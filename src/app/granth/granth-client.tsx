@@ -7,6 +7,7 @@ import Ico from "@/components/Ico";
 import { PageHead, Empty } from "@/components/Blocks";
 import granth from "@/data/granth.json";
 import { HI_TITLES } from "@/data/granth-hi";
+import { CONSTITUTION_BITS } from "@/data/rights";
 import { useLang, UI_STRINGS } from "@/lib/lang";
 import { tokens } from "@/lib/search";
 
@@ -38,15 +39,20 @@ const TABS = [
   { key: "pre", hi: "प्रस्तावना", en: "Preamble", ico: "star" },
 ];
 
-/** रोमन ↔ संख्या (भाग I = 1 … XXII = 22) */
+/** रोमन ↔ संख्या — संख्या 1..22 मूल भागों को मापती है; IVA/IXA/IXB/XIVA जैसे उप-भाग केवल नाम से मिलते हैं */
+const PLAIN_ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII",
+  "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII"];
+
+/** अधिकार-पृष्ठ पर व्याख्या वाले अनुच्छेद — CONSTITUTION_BITS से, hardcode नहीं */
+const hasVyakhya = (no: string) => CONSTITUTION_BITS.some((b) => b.t.replace("अनुच्छेद ", "").startsWith(no));
 function partKey(input: string): Part | undefined {
   const s = input.trim().toUpperCase();
-  const ROM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII",
-    "XIII", "XIV", "XIVA", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII"];
   if (/^\d+$/.test(s)) {
     const i = parseInt(s, 10);
-    const roman = i === 4 ? ["IV", "IVA"] : i === 9 ? ["IX", "IXA", "IXB"] : i === 14 ? ["XIV", "XIVA"] : [ROM[i - 1]];
-    return PARTS.find((p) => roman.includes(p.part));
+    if (i === 4) return PARTS.find((p) => ["IV", "IVA"].includes(p.part));
+    if (i === 9) return PARTS.find((p) => ["IX", "IXA", "IXB"].includes(p.part));
+    if (i === 14) return PARTS.find((p) => ["XIV", "XIVA"].includes(p.part));
+    return PARTS.find((p) => p.part === PLAIN_ROMAN[i - 1]);
   }
   return PARTS.find((p) => p.part === s);
 }
@@ -60,6 +66,7 @@ function GranthInner() {
   const [openPart, setOpenPart] = useState<string | null>(null);
   const [openArt, setOpenArt] = useState<string | null>(null);
   const [openSched, setOpenSched] = useState<number | null>(null);
+  const [copiedArt, setCopiedArt] = useState<string | null>(null);
 
   useEffect(() => {
     const art = params.get("art");
@@ -94,11 +101,11 @@ function GranthInner() {
     const ts = tokens(q);
     if (!ts.length) return [];
     const out: { part: string; hi: string; art: Article }[] = [];
-    for (const p of PARTS) {
+    outer: for (const p of PARTS) {
       for (const a of p.articles) {
         const hay = `${a.no} ${a.title} ${a.text}`.toLowerCase();
         if (ts.every((t) => hay.includes(t))) out.push({ part: p.part, hi: p.hi, art: a });
-        if (out.length > 120) break;
+        if (out.length >= 120) break outer;
       }
     }
     return out;
@@ -113,7 +120,20 @@ function GranthInner() {
   }, [flatOrder, openPart, openArt]);
 
   function copyArt(a: Article) {
-    navigator.clipboard?.writeText(`अनुच्छेद ${a.no} — ${a.title}\n\n${a.text}`);
+    const done = () => {
+      setCopiedArt(a.no);
+      setTimeout(() => setCopiedArt((c) => (c === a.no ? null : c)), 1800);
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(`अनुच्छेद ${a.no} — ${a.title}\n\n${a.text}`).then(done, () => {});
+    else {
+      // ग़ैर-HTTPS फ़ॉलबैक — छिपे textarea से
+      const ta = document.createElement("textarea");
+      ta.value = `अनुच्छेद ${a.no} — ${a.title}\n\n${a.text}`;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); } catch {}
+      ta.remove();
+    }
   }
   function shareArt(a: Article) {
     const title = `अनुच्छेद ${a.no} — ${a.title}`;
@@ -126,7 +146,7 @@ function GranthInner() {
       <PageHead
         icon="book"
         title="संविधान ग्रंथ — पूरा मूल पाठ"
-        sub="प्रस्तावना · 22 भाग · 460 अनुच्छेद · 12 अनुसूची — आधिकारिक ई-बुक पाठ, पूर्ण-पाट खोज सहित"
+        sub="प्रस्तावना · 26 भाग · 460 अनुच्छेद · 12 अनुसूची — आधिकारिक ई-बुक पाठ, पूर्ण-पाठ खोज सहित"
       />
 
       <div className="wrap py-8">
@@ -234,7 +254,7 @@ function GranthInner() {
                   )}
                   {shownPart.articles.map((a) => {
                     const open = openArt === a.no;
-                    const isFR = parseInt(a.no, 10) >= 12 && parseInt(a.no, 10) <= 35;
+                    const isFR = hasVyakhya(a.no);
                     return (
                       <div key={a.no} className="card overflow-hidden" id={`art-${a.no}`}>
                         <button
@@ -260,14 +280,14 @@ function GranthInner() {
                             {a.text}
                             <div className="mt-4 flex flex-wrap items-center gap-2">
                               <button onClick={() => copyArt(a)} className="chip !text-[0.68rem]">
-                                <Ico n="copy" s={12} /> {U.copy}
+                                <Ico n="copy" s={12} /> {copiedArt === a.no ? (U.copied || "कॉपी हुआ ✓") : U.copy}
                               </button>
                               <button onClick={() => shareArt(a)} className="chip !text-[0.68rem]">
-                                <Ico n="external" s={12} /> {lang === "en" ? U.share : U.share}
+                                <Ico n="external" s={12} /> {U.share}
                               </button>
                               {flatIdx > 0 && (
                                 <button
-                                  onClick={() => setOpenArt(flatOrder[flatIdx - 1].a.no)}
+                                  onClick={() => { setOpenPart(flatOrder[flatIdx - 1].part); setOpenArt(flatOrder[flatIdx - 1].a.no); }}
                                   className="chip !text-[0.68rem]"
                                 >
                                   ← {flatOrder[flatIdx - 1].a.no}
@@ -275,7 +295,7 @@ function GranthInner() {
                               )}
                               {flatIdx >= 0 && flatIdx < flatOrder.length - 1 && (
                                 <button
-                                  onClick={() => setOpenArt(flatOrder[flatIdx + 1].a.no)}
+                                  onClick={() => { setOpenPart(flatOrder[flatIdx + 1].part); setOpenArt(flatOrder[flatIdx + 1].a.no); }}
                                   className="chip !text-[0.68rem]"
                                 >
                                   {flatOrder[flatIdx + 1].a.no} →
@@ -303,7 +323,7 @@ function GranthInner() {
             {searchHits.length === 0 && <Empty text="पूरे संविधान में कोई मेल नहीं मिला — दूसरे शब्द आज़माएँ।" />}
             <div className="space-y-2.5">
               {searchHits.map((h, i) => (
-                <Link key={i} href={`/granth?art=${h.art.no}`} className="card px-4 py-3 block hover:border-[var(--accent)]">
+                <Link key={i} href={`/granth?art=${h.art.no}`} onClick={() => setQ("")} className="card px-4 py-3 block hover:border-[var(--accent)]">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="law law-new">{h.art.no}</span>
                     <span className="law law-old">भाग {h.part}</span>

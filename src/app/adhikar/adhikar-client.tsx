@@ -1,14 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Ico from "@/components/Ico";
 import { PageHead, Alert } from "@/components/Blocks";
 import { RIGHT_GROUPS, CASES, CONSTITUTION_BITS } from "@/data/rights";
 import { ARTICLE_TEXTS } from "@/data/articles";
 
-export default function AdhikarClient() {
+function AdhikarInner() {
   const [tab, setTab] = useState<"rights" | "cases" | "constitution">("rights");
+  const [openQ, setOpenQ] = useState<string | null>(null);
+  const params = useSearchParams();
+
+  // ग्रंथ पृष्ठ से आने वाले ?q=अनुच्छेद N — संविधान-टैब खोलकर उसी अनुच्छेद पर पहुँचाएँ
+  useEffect(() => {
+    const q = params.get("q");
+    if (!q) return;
+    const m = q.match(/(?:अनुच्छेद|Article)\s*[:\-]?\s*(\d{1,2}A?)/i);
+    if (!m) return;
+    const no = m[1].toUpperCase();
+    const hit = CONSTITUTION_BITS.find((b) => b.t.replace("अनुच्छेद ", "").split("(")[0].startsWith(no));
+    if (hit) {
+      const fullNo = hit.t.replace("अनुच्छेद ", "");
+      setOpenQ(fullNo);
+      setTab("constitution");
+      setTimeout(() => {
+        document.getElementById(`anc-${fullNo}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 250);
+    }
+  }, [params]);
 
   return (
     <>
@@ -103,11 +124,11 @@ export default function AdhikarClient() {
                 const no = b.t.replace("अनुच्छेद ", "").split("(")[0].replace(/[^0-9A-Za-z]/g, "");
                 const full = ARTICLE_TEXTS.find((a) => a.no.toLowerCase() === no.toLowerCase());
                 return (
-                  <article key={b.t} className="card card-lift p-4">
+                  <article key={b.t} id={`anc-${b.t.replace("अनुच्छेद ", "")}`} className={`card card-lift p-4 ${openQ === b.t.replace("अनुच्छेद ", "") ? "ring-1 ring-[var(--accent)]" : ""}`}>
                     <h2 className="font-extrabold text-[var(--accent)]">{b.t}</h2>
                     <p className="text-[0.84rem] leading-relaxed text-[var(--ink-soft)] mt-1.5">{b.d}</p>
                     {full && (
-                      <details className="mt-3 group">
+                      <details className="mt-3 group" open={openQ === b.t.replace("अनुच्छेद ", "") ? true : undefined}>
                         <summary className="cursor-pointer text-[0.76rem] font-bold text-[var(--accent)] select-none">
                           मूल पाठ (आधिकारिक) ▾
                         </summary>
@@ -147,5 +168,13 @@ export default function AdhikarClient() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function AdhikarClient() {
+  return (
+    <Suspense fallback={<div className="wrap py-10 text-sm text-muted">लोड हो रहा है…</div>}>
+      <AdhikarInner />
+    </Suspense>
   );
 }

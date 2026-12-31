@@ -78,7 +78,6 @@ export function getSet(id: number): ExamSet | null {
 export const setLevelLabel = (l: 1 | 2 | 3) => (l === 1 ? "सरल" : l === 2 ? "मध्यम" : "कठिन");
 
 /* सूची-प्रदर्शन हेतु हल्के सहायक — getSet के बिना ही मेटाडेटा */
-export const SETS_PER_TOPIC_EXPORT = SETS_PER_TOPIC;
 export function setTopicIndex(id: number): number {
   return Math.floor((id - 1) / SETS_PER_TOPIC);
 }

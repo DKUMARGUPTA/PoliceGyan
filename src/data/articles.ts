@@ -2,12 +2,11 @@
  *  स्रोत: भारत का संविधान — विधि एवं न्याय मंत्रालय का आधिकारिक संस्करण (1 मई 2024)
  *  (पुनर्प्राप्ति-स्रोत: nyaya-gpt रिपॉज़िटरी का सरकारी PDF)
  */
-
-export interface ArticleText {
-  no: string;      // अनुच्छेद संख्या — "21", "21A", "39A"…
-  title: string;   // आधिकारिक शीर्षक (English)
-  text: string;    // मूल पाठ (आधिकारिक अंग्रेज़ी)
-  hi: string;      // हिंदी सार
+interface ArticleText {
+  no: string;
+  title: string;
+  text: string;
+  hi: string;
 }
 
 export const ARTICLE_TEXTS: ArticleText[] = [
@@ -20,7 +19,7 @@ export const ARTICLE_TEXTS: ArticleText[] = [
   {
     no: "19",
     title: "Protection of certain rights regarding freedom of speech, etc.",
-    text: "(1) All citizens shall have the right— (a) to freedom of speech and expression; (b) to assemble peaceably and without arms; (c) to form associations or unions or co-operative societies; (d) to move freely throughout the territory of India; (e) to reside and settle in any part of the territory of India; and (g) to practise any profession, or to carry on any occupation, trade or business. (2) Nothing in sub-clause (a) of clause (1) shall prevent the State from making any law imposing reasonable restrictions on the exercise of the said right in the interests of the sovereignty and integrity of India, the security of the State, friendly relations with foreign States, public order, decency or morality, or in relation to contempt of court, defamation or incitement to an offence.",
+    text: "(1) All citizens shall have the right— (a) to freedom of speech and expression; (b) to assemble peaceably and without arms; (c) to form associations or unions, co-operative societies; (d) to move freely throughout the territory of India; (e) to reside and settle in any part of the territory of India; and * * * * * (g) to practise any profession, or to carry on any occupation, trade or business. (2) Nothing in sub-clause (a) of clause (1) shall affect the operation of any existing law, or prevent the State from making any law, in so far as such law imposes reasonable restrictions on the exercise of the right conferred by the said sub-clause in the interests of the sovereignty and integrity of India, the security of the State, friendly relations with foreign States, public order, decency or morality, or in relation to contempt of court, defamation or incitement to an offence. (3) Nothing in sub-clause (b) of the said clause shall affect the operation of any existing law in so far as it imposes, or prevent the State from making any law imposing, in the interests of the sovereignty and integrity of India or public order, reasonable restrictions on the exercise of the right conferred by the said sub-clause. (4) Nothing in sub-clause (c) of the said clause shall affect the operation of any existing law in so far as it imposes, or prevent the State from making any law imposing, in the interests of the sovereignty and integrity of India or public order or morality, reasonable restrictions on the exercise of the right conferred by the said sub-clause. (5) Nothing in sub-clauses (d) and (e) of the said clause shall affect the operation of any existing law in so far as it imposes, or prevent the State from making any law imposing, reasonable restrictions on the exercise of any of the rights conferred by the said sub-clauses either in the interests of the general public or for the protection of the interests of any Scheduled Tribe. (6) Nothing in sub-clause (g) of the said clause shall affect the operation of any existing law in so far as it imposes, or prevent the State from making any law imposing, in the interests of the general public, reasonable restrictions on the exercise of the right conferred by the said sub-clause, and, in particular, nothing in the said sub-clause shall affect the operation of any existing law in so far as it relates to, or prevent the State from making any law relating to,— (i) the professional or technical qualifications necessary for practising any profession or carrying on any occupation, trade or business, or (ii) the carrying on by the State, or by a corporation owned or controlled by the State, of any trade, business, industry or service, whether to the exclusion, complete or partial, of citizens or otherwise.",
     hi: "नागरिकों को भाषण-भाव, निर्वस्त्र शांतिपूर्ण सभा, संघ/सहकारी समिति, भारत में घूमने-बसने तथा व्यवसाय की स्वतंत्रता — परंतु राज्य द्वारा 'उचित प्रतिबंध' लगाए जा सकते हैं। (मूल उप-खंड (f) — संपत्ति का अधिकार — 1978 के 44वें संशोधन से हटा)",
   },
   {
@@ -44,13 +43,13 @@ export const ARTICLE_TEXTS: ArticleText[] = [
   {
     no: "22",
     title: "Protection against arrest and detention in certain cases",
-    text: "(1) No person who is arrested shall be detained in custody without being informed, as soon as may be, of the grounds for such arrest nor shall he be denied the right to consult, and to be defended by, a legal practitioner of his choice. (2) Every person who is arrested and detained in custody shall be produced before the nearest magistrate within a period of twenty-four hours of such arrest, excluding the time necessary for the journey from the place of arrest to the court of the magistrate; and no such person shall be detained in custody beyond the said period without the authority of a magistrate.",
+    text: "(1) No person who is arrested shall be detained in custody without being informed, as soon as may be, of the grounds for such arrest nor shall he be denied the right to consult, and to be defended by, a legal practitioner of his choice. (2) Every person who is arrested and detained in custody shall be produced before the nearest magistrate within a period of twenty-four hours of such arrest excluding the time necessary for the journey from the place of arrest to the court of the magistrate and no such person shall be detained in custody beyond the said period without the authority of a magistrate. (3) Nothing in clauses (1) and (2) shall apply— (a) to any person who for the time being is an enemy alien; or ______________________________________________",
     hi: "गिरफ़्तारी का कारण तुरंत बताना, वकील से परामर्श का अधिकार, तथा 24 घंटे (यात्रा-समय छोड़कर) में मजिस्ट्रेट के समक्ष पेश करना अनिवार्य।",
   },
   {
     no: "32",
     title: "Remedies for enforcement of rights conferred by this Part",
-    text: "(1) The right to move the Supreme Court by appropriate proceedings for the enforcement of the rights conferred by this Part is guaranteed. (2) The Supreme Court shall have power to issue directions or orders or writs, including writs in the nature of habeas corpus, mandamus, prohibition, quo warranto and certiorari, whichever may be appropriate, for the enforcement of any of the rights conferred by this Part. (3) Parliament may by law empower any other court to exercise within the local limits of its jurisdiction all or any of the powers exercisable by the Supreme Court under clause (2). (4) The right guaranteed by this article shall not be suspended except as otherwise provided for by this Constitution.",
+    text: "(1) The right to move the Supreme Court by appropriate proceedings for the enforcement of the rights conferred by this Part is guaranteed. (2) The Supreme Court shall have power to issue directions or orders or writs, including writs in the nature of habeas corpus, mandamus, prohibition, quo warranto and certiorari, whichever may be appropriate, for the enforcement of any of the rights conferred by this Part. (3) Without prejudice to the powers conferred on the Supreme Court by clauses (1) and (2), Parliament may by law empower any other court to exercise within the local limits of its jurisdiction all or any of the powers exercisable by the Supreme Court under clause (2). (4) The right guaranteed by this article shall not be suspended except as otherwise provided for by this Constitution.",
     hi: "मौलिक अधिकारों की रक्षा हेतु सुप्रीम कोर्ट जाने का अधिकार स्वयं मौलिक अधिकार है — रिट (हेबियस कॉर्पस, मैंडेमस, प्रोहिबिशन, क्वो-वारंटो, सर्टियोररी) की शक्ति सहित। अंबेडकर ने इसे 'संविधान की आत्मा' कहा।",
   },
   {

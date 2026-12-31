@@ -17,6 +17,7 @@ export const NAV_LABELS: Record<Lang, { href: string; label: string }[]> = {
     { href: "/shabdkosh", label: "शब्दकोश" },
     { href: "/praroop", label: "प्रारूप" },
     { href: "/quiz", label: "क्विज़" },
+    { href: "/pariksha", label: "परीक्षा" },
     { href: "/helpline", label: "हेल्पलाइन" },
     { href: "/adhikar", label: "नागरिक अधिकार" },
     { href: "/sahayak", label: "सहायक चैट" },
@@ -30,6 +31,7 @@ export const NAV_LABELS: Record<Lang, { href: string; label: string }[]> = {
     { href: "/shabdkosh", label: "Glossary" },
     { href: "/praroop", label: "Formats" },
     { href: "/quiz", label: "Quiz" },
+    { href: "/pariksha", label: "Exams" },
     { href: "/helpline", label: "Helpline" },
     { href: "/adhikar", label: "Rights" },
     { href: "/sahayak", label: "Assistant" },
@@ -81,7 +83,10 @@ export function LangProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const v = localStorage.getItem("pg-lang");
-      if (v === "en" || v === "hi") setLangState(v);
+      if (v === "en" || v === "hi") {
+        setLangState(v);
+        document.documentElement.lang = v === "en" ? "en" : "hi";
+      }
     } catch {}
   }, []);
 
