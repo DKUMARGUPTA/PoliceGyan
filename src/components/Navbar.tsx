@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import Ico from "./Ico";
 import { useLang, NAV_LABELS } from "@/lib/lang";
 import { useAuth } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 
 export const NAV_LINKS = [
   { href: "/", label: "होम", icon: "home" },
@@ -69,8 +70,19 @@ function AuthChip() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [msg, setMsg] = useState("");
+  const rateLimited = /rate.?limit/i.test(msg);
 
   if (!ready) return <span className="h-9 w-9" />;
+
+  async function googleIn() {
+    if (!supabase) { setMsg("Auth उपलब्ध नहीं"); return; }
+    setMsg("Google खुल रहा है…");
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin },
+    });
+    if (error) setMsg("Google साइन-इन: " + error.message + " — Dashboard → Auth → Providers में Google चालू करें");
+  }
 
   const initial = user?.email ? user.email[0].toUpperCase() : "?";
 
@@ -97,7 +109,7 @@ function AuthChip() {
       )}
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[270px] card p-4 z-[70] text-left fade-up">
+        <div className="absolute right-0 mt-2 w-[290px] card p-4 z-[70] text-left fade-up">
           {user ? (
             <>
               <p className="text-[0.85rem] font-bold break-all">{user.email}</p>
@@ -110,11 +122,27 @@ function AuthChip() {
             <>
               <p className="text-[0.85rem] font-bold">📧 ईमेल जाँचें</p>
               <p className="mt-1.5 text-[0.75rem] text-muted leading-relaxed">
-                {email} पर साइन-इन लिंक भेजा गया। लिंक खोलने पर आप यहीं वापस आ जाएँगे। (मुफ़्त ईमेल-सीमा: घंटे में कुछ ही)
+                {email} पर साइन-इन लिंक भेजा गया। लिंक खोलने पर आप यहीं वापस आ जाएँगे। (स्पैम फ़ोल्डर भी देखें)
               </p>
               <button onClick={() => { setSent(false); setEmail(""); }} className="mt-3 text-[0.72rem] font-bold text-[var(--accent)] hover:underline">
                 दूसरा ईमेल दें
               </button>
+            </>
+          ) : rateLimited ? (
+            <>
+              <p className="text-[0.85rem] font-bold">⏳ ईमेल-सीमा भर गई</p>
+              <p className="mt-1.5 text-[0.72rem] leading-relaxed text-muted">
+                मुफ़्त सेवा में घंटे में केवल 2 लिंक। अभी यह करें:
+              </p>
+              <ol className="mt-2 text-[0.72rem] leading-relaxed text-muted list-decimal pl-4 space-y-1">
+                <li>अपना <b>इनबॉक्स/स्पैम</b> जाँचें — पहली कोशिश का लिंक शायद आ चुका है</li>
+                <li>~1 घंटे बाद पुनः प्रयास करें</li>
+                <li>या नीचे <b>Google से जारी रखें</b> — ईमेल-सीमा से बाहर</li>
+              </ol>
+              <button onClick={googleIn} className="btn btn-primary mt-3 w-full !py-2 !text-[0.78rem]">
+                <Ico n="shieldCheck" s={14} /> Google से जारी रखें
+              </button>
+              {msg && <p className="mt-1.5 text-[0.68rem] text-muted">{msg}</p>}
             </>
           ) : (
             <form
@@ -123,7 +151,7 @@ function AuthChip() {
                 if (!email.includes("@")) { setMsg("मान्य ईमेल दें"); return; }
                 setMsg("भेज रहे हैं…");
                 const r = await sendOtp(email.trim());
-                setMsg(r.msg);
+                setMsg(r.ok ? "" : r.msg);
                 if (r.ok) setSent(true);
               }}
             >
@@ -139,9 +167,17 @@ function AuthChip() {
                 className="input mt-2.5 !text-[0.8rem]"
                 aria-label="ईमेल"
               />
-              {msg && <p className="mt-1.5 text-[0.7rem] text-muted">{msg}</p>}
+              {msg && <p className="mt-1.5 text-[0.7rem] text-[var(--warn)]">{msg}</p>}
               <button type="submit" className="btn btn-primary mt-2.5 w-full !py-2 !text-[0.8rem]">
                 <Ico n="send" s={14} /> जादुई लिंक भेजें
+              </button>
+              <div className="flex items-center gap-2 my-3">
+                <span className="flex-1 h-px bg-[var(--line)]" />
+                <span className="text-[0.62rem] text-muted">या</span>
+                <span className="flex-1 h-px bg-[var(--line)]" />
+              </div>
+              <button type="button" onClick={googleIn} className="btn w-full !py-2 !text-[0.8rem]">
+                <Ico n="shieldCheck" s={14} /> Google से जारी रखें
               </button>
             </form>
           )}
