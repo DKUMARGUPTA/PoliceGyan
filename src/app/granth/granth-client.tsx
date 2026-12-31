@@ -7,6 +7,7 @@ import Ico from "@/components/Ico";
 import { PageHead, Empty } from "@/components/Blocks";
 import granth from "@/data/granth.json";
 import { HI_TITLES } from "@/data/granth-hi";
+import BookmarkBtn from "@/components/BookmarkBtn";
 import { CONSTITUTION_BITS } from "@/data/rights";
 import { useLang, UI_STRINGS } from "@/lib/lang";
 import { tokens } from "@/lib/search";
@@ -310,6 +311,12 @@ function GranthInner() {
                               <button onClick={() => copyArt(a)} className="chip !text-[0.68rem]">
                                 <Ico n="copy" s={12} /> {copiedArt === a.no ? (U.copied || "कॉपी हुआ ✓") : U.copy}
                               </button>
+                              <BookmarkBtn
+                                type="article"
+                                id={a.no}
+                                title={`अनुच्छेद ${a.no} — ${a.title}`}
+                                url={`/granth?art=${a.no}`}
+                              />
                               <button onClick={() => shareArt(a)} className="chip !text-[0.68rem]">
                                 <Ico n="external" s={12} /> {U.share}
                               </button>
