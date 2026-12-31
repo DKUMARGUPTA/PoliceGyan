@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Ico from "@/components/Ico";
 import { PageHead } from "@/components/Blocks";
 import { AMENDMENTS, SAMVIDHAN_STATS, LAW_FACTS } from "@/data/samvidhan";
+import AMEND_GIT from "@/data/amendments-git.json";
 import { tokens } from "@/lib/search";
 
 const DECADES = ["1950s", "1960s", "1970s", "1980s", "1990s", "2000s", "2010s", "2020s"];
@@ -15,6 +16,10 @@ function SamvidhanInner() {
   const params = useSearchParams();
   const [q, setQ] = useState("");
   const [dec, setDec] = useState<string>("सभी");
+  const [openN, setOpenN] = useState<number | null>(null);
+  const GIT: Record<number, { date: string; minister: string; desc: string; parts: string[] }> = Object.fromEntries(
+    (AMEND_GIT.amendments as { n: number; date: string; minister: string; desc: string; parts: string[] }[]).map((x) => [x.n, x])
+  );
 
   useEffect(() => {
     const initial = params.get("q");
@@ -96,6 +101,8 @@ function SamvidhanInner() {
           {filtered.length} संशोधन {q && <>— "{q}" के लिए</>}
           <span className="mx-1.5">·</span>
           <span className="text-[var(--accent)]">नीला बिंदु</span> = परीक्षा-दृष्टि से सर्वाधिक महत्वपूर्ण
+          <span className="mx-1.5">·</span>
+          <span className="text-[var(--accent)]">कार्ड टैप करें</span> = मंत्री, तिथि व बदले गए भाग
         </p>
 
         {byDecade.length === 0 && (
@@ -113,18 +120,56 @@ function SamvidhanInner() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((a) => {
                   const isMajor = major.includes(a.n);
+                  const g = GIT[a.n];
+                  const open = openN === a.n;
                   return (
-                    <article key={a.n} className="card card-lift p-4">
+                    <article
+                      key={a.n}
+                      onClick={() => setOpenN(open ? null : a.n)}
+                      className={`card card-lift p-4 cursor-pointer ${open ? "border-[var(--accent)]" : ""}`}
+                    >
                       <div className="flex items-center gap-2.5">
                         <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl font-bold text-sm ${isMajor ? "bg-[var(--accent)] text-white" : "bg-[var(--surface-2)] text-[var(--accent)] border border-[var(--line)]"}`}>
                           {a.n}
                         </span>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <h3 className="font-bold text-[0.92rem] leading-snug">{a.name}</h3>
                           <p className="text-[0.68rem] text-muted">{a.n}वाँ संशोधन · {a.year}</p>
                         </div>
+                        <Ico n="arrowRight" s={14} className={`text-muted transition-transform ${open ? "rotate-90" : ""}`} />
                       </div>
                       <p className="text-[0.82rem] text-muted mt-2.5 leading-relaxed">{a.line}</p>
+                      {open && (
+                        <div className="mt-3 pt-3 border-t border-[var(--line)] space-y-2.5 fade-up">
+                          {g?.minister && (
+                            <p className="text-[0.78rem] leading-relaxed">
+                              <b>🏛️ बिल पारित:</b> {g.minister}
+                              {g.date ? <span className="text-muted"> · {g.date}</span> : null}
+                            </p>
+                          )}
+                          {g?.desc && (
+                            <p className="text-[0.82rem] leading-[1.85] text-justify text-[var(--ink-soft)]">
+                              {g.desc}
+                              <span className="block mt-1 text-[0.65rem] text-muted">— स्रोत: TheConstitutionOfIndia git-संग्रह (प्रत्येक संशोधन के बाद का आधिकारिक पाठ)</span>
+                            </p>
+                          )}
+                          {g?.parts?.length > 0 && (
+                            <div>
+                              <p className="text-[0.7rem] font-bold text-muted mb-1.5">बदले गए अनुभाग</p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {g.parts.map((p) => (
+                                  <span key={p} className="chip !text-[0.65rem]">{p}</span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          <p className="text-[0.65rem] text-muted">
+                            {a.n <= 99
+                              ? "मूल पाठ बदलाव: संग्रह के टैग-डिफ़ से — केवल परिवर्तित फ़ाइलें (भाग/अनुसूची)।"
+                              : "इस संशोधन का विस्तृत विवरण गिट-संग्रह में उपलब्ध नहीं है (संग्रह 99वें संशोधन तक का है)।"}
+                          </p>
+                        </div>
+                      )}
                     </article>
                   );
                 })}
