@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import SiteReady from "@/components/SiteReady";
 import { SITE } from "@/config";
 import { LangProvider } from "@/lib/lang";
+import { AuthProvider } from "@/lib/auth";
 import ScrollUX from "@/components/ScrollUX";
 
 // स्व-होस्टेड वैरिएबल/स्टैटिक फ़ॉन्ट — Google Fonts पर कोई बाहरी कॉल नहीं (गोपनीयता + ऑफ़लाइन)
@@ -95,11 +96,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <LangProvider>
+          <AuthProvider>
           <ScrollUX />
           <Navbar />
           <main id="main">{children}</main>
           <Footer />
           <SiteReady />
+          </AuthProvider>
         </LangProvider>
       </body>
     </html>

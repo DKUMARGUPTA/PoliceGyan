@@ -5,6 +5,7 @@ import Link from "next/link";
 import Ico from "@/components/Ico";
 import { PageHead, Empty } from "@/components/Blocks";
 import { getBookmarks, removeBookmark, SUPABASE_READY, type Bookmark } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 
 const TYPE_LABEL: Record<string, string> = {
   section: "धाराएँ",
@@ -15,21 +16,19 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export default function BookmarksClient() {
+  const { user, ready: authReady } = useAuth();
   const [items, setItems] = useState<Bookmark[] | null>(null);
   const [busy, setBusy] = useState<string>("");
 
   const reload = useCallback(async () => {
-    if (!SUPABASE_READY) {
-      setItems([]);
-      return;
-    }
+    if (!SUPABASE_READY || !authReady) return;
     const list = await getBookmarks();
     setItems(list);
-  }, []);
+  }, [authReady]);
 
   useEffect(() => {
     reload();
-  }, [reload]);
+  }, [reload, user?.id]);
 
   async function remove(item: Bookmark) {
     setBusy(item.id);

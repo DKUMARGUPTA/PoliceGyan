@@ -26,6 +26,37 @@ export interface Bookmark {
 }
 
 /** डिवाइस-ID — localStorage में स्थायी, बिना साइन-इन पहचान */
+/** मालिक-कुंजी: साइन-इन हो तो user.id, वरना device-id — RLS इसी से बाँधता है */
+export async function getOwnerKey(): Promise<string> {
+  if (supabase) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const uid = data.session?.user?.id;
+      if (uid) return uid;
+    } catch {}
+  }
+  return getDeviceId();
+}
+
+/** साइन-इन पर एक बार: device-पंक्तियों को account में बदलें (दो batch कॉल, फिर कभी नहीं) */
+export async function migrateDeviceToUser(userId: string): Promise<void> {
+  if (!supabase || typeof window === "undefined") return;
+  try {
+    if (localStorage.getItem("pg-migrated-" + userId)) return;
+    const dev = getDeviceId();
+    const { data: rows } = await supabase
+      .from("bookmarks")
+      .select("item_type, item_id, title, url")
+      .eq("device_id", dev);
+    if (rows && rows.length) {
+      const payload = rows.map((r) => ({ ...r, owner_key: userId }));
+      await supabase.from("bookmarks").upsert(payload, { onConflict: "owner_key,item_type,item_id", ignoreDuplicates: true });
+      await supabase.from("bookmarks").delete().eq("device_id", dev);
+    }
+    localStorage.setItem("pg-migrated-" + userId, "1");
+  } catch {}
+}
+
 export function getDeviceId(): string {
   if (typeof window === "undefined") return "";
   try {
@@ -44,36 +75,34 @@ export function getDeviceId(): string {
 }
 
 let bmCache: Bookmark[] | null = null;
-let bmPromise: Promise<Bookmark[]> | null = null;
+let bmOwner: string | null = null;
 
 /** डिवाइस के सभी बुकमार्क — एक बार लोड, फिर कैश */
 export async function getBookmarks(): Promise<Bookmark[]> {
   if (!supabase) return [];
-  if (bmCache) return bmCache;
-  if (!bmPromise) {
-    bmPromise = (async () => {
-      const { data, error } = await supabase
-        .from("bookmarks")
-        .select("*")
-        .eq("device_id", getDeviceId())
-        .order("created_at", { ascending: false });
-      const list: Bookmark[] = error ? [] : ((data ?? []) as Bookmark[]);
-      bmCache = list;
-      return list;
-    })();
-  }
-  return bmPromise;
+  const owner = await getOwnerKey();
+  if (bmCache && bmOwner === owner) return bmCache;
+  const { data, error } = await supabase
+    .from("bookmarks")
+    .select("*")
+    .eq("owner_key", owner)
+    .order("created_at", { ascending: false });
+  const list: Bookmark[] = error ? [] : ((data ?? []) as Bookmark[]);
+  bmCache = list;
+  bmOwner = owner;
+  return list;
 }
 
 function invalidate() {
   bmCache = null;
-  bmPromise = null;
+  bmOwner = null;
 }
 
 export async function addBookmark(item: { type: string; id: string; title: string; url: string }): Promise<boolean> {
   if (!supabase) return false;
+  const owner = await getOwnerKey();
   const { error } = await supabase.from("bookmarks").insert({
-    device_id: getDeviceId(),
+    owner_key: owner,
     item_type: item.type,
     item_id: item.id,
     title: item.title,
@@ -85,10 +114,11 @@ export async function addBookmark(item: { type: string; id: string; title: strin
 
 export async function removeBookmark(item: { type: string; id: string }): Promise<boolean> {
   if (!supabase) return false;
+  const owner = await getOwnerKey();
   const { error } = await supabase
     .from("bookmarks")
     .delete()
-    .eq("device_id", getDeviceId())
+    .eq("owner_key", owner)
     .eq("item_type", item.type)
     .eq("item_id", item.id);
   invalidate();
@@ -111,8 +141,9 @@ export async function syncAttempt(d: {
 }): Promise<boolean> {
   if (!supabase) return false;
   try {
+    const owner = await getOwnerKey();
     const { error } = await supabase.from("quiz_attempts").insert({
-      device_id: getDeviceId(),
+      owner_key: owner,
       mode: d.mode,
       cat: d.cat.slice(0, 120),
       score: d.score,

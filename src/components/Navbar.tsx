@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Ico from "./Ico";
 import { useLang, NAV_LABELS } from "@/lib/lang";
+import { useAuth } from "@/lib/auth";
 
 export const NAV_LINKS = [
   { href: "/", label: "होम", icon: "home" },
@@ -61,6 +62,97 @@ function LangToggle() {
 }
 
 const EN_LABEL: Record<string, string> = Object.fromEntries(NAV_LABELS.en.map((l) => [l.href, l.label]));
+
+function AuthChip() {
+  const { user, sendOtp, signOut, ready } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  if (!ready) return <span className="h-9 w-9" />;
+
+  const initial = user?.email ? user.email[0].toUpperCase() : "?";
+
+  return (
+    <div className="relative">
+      {user ? (
+        <button
+          onClick={() => setOpen(!open)}
+          aria-label="खाता"
+          title={user.email ?? "खाता"}
+          className="grid h-9 w-9 place-items-center rounded-full bg-[var(--accent)] text-white font-extrabold text-[0.8rem] hover:opacity-90"
+        >
+          {initial}
+        </button>
+      ) : (
+        <button
+          onClick={() => setOpen(!open)}
+          aria-label="साइन-इन"
+          title="साइन-इन — बुकमार्क व प्रगति हर डिवाइस पर"
+          className="h-9 px-2.5 grid place-items-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors text-[0.72rem] font-extrabold"
+        >
+          साइन-इन
+        </button>
+      )}
+
+      {open && (
+        <div className="absolute right-0 mt-2 w-[270px] card p-4 z-[70] text-left fade-up">
+          {user ? (
+            <>
+              <p className="text-[0.85rem] font-bold break-all">{user.email}</p>
+              <p className="mt-1 text-[0.7rem] text-muted">बुकमार्क व प्रगति अब आपके खाते से सिंक हैं।</p>
+              <button onClick={() => { signOut(); setOpen(false); }} className="btn !py-2 mt-3 w-full !text-[0.8rem]">
+                साइन-आउट
+              </button>
+            </>
+          ) : sent ? (
+            <>
+              <p className="text-[0.85rem] font-bold">📧 ईमेल जाँचें</p>
+              <p className="mt-1.5 text-[0.75rem] text-muted leading-relaxed">
+                {email} पर साइन-इन लिंक भेजा गया। लिंक खोलने पर आप यहीं वापस आ जाएँगे। (मुफ़्त ईमेल-सीमा: घंटे में कुछ ही)
+              </p>
+              <button onClick={() => { setSent(false); setEmail(""); }} className="mt-3 text-[0.72rem] font-bold text-[var(--accent)] hover:underline">
+                दूसरा ईमेल दें
+              </button>
+            </>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!email.includes("@")) { setMsg("मान्य ईमेल दें"); return; }
+                setMsg("भेज रहे हैं…");
+                const r = await sendOtp(email.trim());
+                setMsg(r.msg);
+                if (r.ok) setSent(true);
+              }}
+            >
+              <p className="text-[0.85rem] font-bold">साइन-इन — बिना पासवर्ड</p>
+              <p className="mt-1 text-[0.7rem] text-muted leading-relaxed">
+                बुकमार्क व क्विज़-प्रगति हर डिवाइस पर सिंक होगी। ईमेल पर एक लिंक आता है — पासवर्ड याद रखने की ज़रूरत नहीं।
+              </p>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="आपका ईमेल…"
+                className="input mt-2.5 !text-[0.8rem]"
+                aria-label="ईमेल"
+              />
+              {msg && <p className="mt-1.5 text-[0.7rem] text-muted">{msg}</p>}
+              <button type="submit" className="btn btn-primary mt-2.5 w-full !py-2 !text-[0.8rem]">
+                <Ico n="send" s={14} /> जादुई लिंक भेजें
+              </button>
+            </form>
+          )}
+          <button onClick={() => setOpen(false)} className="mt-2 w-full text-[0.68rem] text-muted hover:text-[var(--accent)]">
+            बंद करें
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Navbar() {
   const path = usePathname();
@@ -127,6 +219,7 @@ export default function Navbar() {
             >
               <Ico n="phone" s={15} /> 112
             </a>
+            <AuthChip />
             <LangToggle />
             <ThemeToggle />
             <button
