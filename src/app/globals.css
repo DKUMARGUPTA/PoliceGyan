@@ -548,3 +548,65 @@ h1.display, h2.display, h3.display {
 .typing-dot { animation: blink 1.2s infinite; }
 .typing-dot:nth-child(2) { animation-delay: 0.2s; }
 .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* ───────────────────────── परीक्षा-केंद्र ───────────────────────── */
+.q-opt-pick {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ───────────────────────── प्रमाणपत्र ───────────────────────── */
+.cert-sheet {
+  position: relative;
+  background: #fffdf6;
+  color: #22211f;
+  border: 3px solid #b9891f;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  padding: clamp(1.2rem, 4vw, 2.6rem) clamp(1.2rem, 5vw, 3.2rem);
+  overflow: hidden;
+}
+.cert-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1.5px solid #b9891f66;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.cert-watermark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #b9891f;
+  opacity: 0.07;
+  pointer-events: none;
+}
+.cert-seal {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  border-radius: 9999px;
+  border: 2.5px double #b9891f;
+  color: #8a671a;
+  text-align: center;
+  font-size: 0.55rem;
+  font-weight: 800;
+  line-height: 1.5;
+  background: radial-gradient(#fdf8ea, #f6ecd2);
+  transform: rotate(-8deg);
+}
+.cert-name-line {
+  display: inline-block;
+  border-bottom: 2px solid #b9891f;
+  padding: 0 1.2rem 0.35rem;
+}
+
+@media print {
+  body { background: #fff !important; }
+  .nav-shell, .footer, .no-print { display: none !important; }
+  .cert-sheet { box-shadow: none !important; }
+  .wrap { max-width: 100% !important; padding: 0 !important; }
+}

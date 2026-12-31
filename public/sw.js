@@ -1,5 +1,5 @@
 /* PoliceGyan Service Worker — ऑफ़लाइन सहायता */
-const VERSION = "policegyan-v8";
+const VERSION = "policegyan-v9";
 const CORE = [
   "/",
   "/prashn",
@@ -8,6 +8,8 @@ const CORE = [
   "/shabdkosh",
   "/praroop",
   "/quiz",
+  "/pariksha",
+  "/praman",
   "/helpline",
   "/adhikar",
   "/sahayak",

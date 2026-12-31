@@ -13,6 +13,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/adhikar", priority: 0.8, freq: "monthly" as const },
     { path: "/praroop", priority: 0.7, freq: "monthly" as const },
     { path: "/quiz", priority: 0.7, freq: "monthly" as const },
+    { path: "/pariksha", priority: 0.9, freq: "weekly" as const },
+    { path: "/praman", priority: 0.7, freq: "monthly" as const },
     { path: "/shabdkosh", priority: 0.7, freq: "monthly" as const },
     { path: "/parichay", priority: 0.6, freq: "yearly" as const },
     { path: "/sampark", priority: 0.5, freq: "yearly" as const },

@@ -15,6 +15,7 @@ export const NAV_LINKS = [
   { href: "/shabdkosh", label: "शब्दकोश", icon: "book" },
   { href: "/praroop", label: "प्रारूप", icon: "fileText" },
   { href: "/quiz", label: "क्विज़", icon: "bulb" },
+  { href: "/pariksha", label: "परीक्षा", icon: "award" },
   { href: "/helpline", label: "हेल्पलाइन", icon: "phone" },
   { href: "/adhikar", label: "नागरिक अधिकार", icon: "userCheck" },
   { href: "/sahayak", label: "सहायक चैट", icon: "chat" },
